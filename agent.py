@@ -587,6 +587,11 @@ padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer;margin-top:10
   <span class="pill">💡 hints <b id="hints">0</b></span>
   <span class="pill">🔌 GitHub connector <b id="conn">…</b></span>
 </div>
+<div style="display:flex;gap:8px;align-items:center;margin:4px 0 10px">
+<button id="prevDay" style="flex:1;background:transparent;color:#f2c14e;border:1px solid #6b5836;border-radius:999px;padding:8px 0;font-family:inherit;cursor:pointer">← Archive</button>
+<span id="caseKind" style="color:#b7a276;font-size:13px;min-width:92px;text-align:center">Tonight's case</span>
+<button id="nextDay" style="flex:1;background:transparent;color:#f2c14e;border:1px solid #6b5836;border-radius:999px;padding:8px 0;font-family:inherit;cursor:pointer">Newer →</button>
+</div>
 <div class="card"><p id="title">Loading tonight's case…</p><p id="story"></p></div>
 <div class="card">
   <h2>Floor plan — tap a visitor, then a room</h2>
@@ -605,7 +610,7 @@ cases — nobody stands there. The agent verified this case has exactly one solu
 <div class="card"><h2>Agent log</h2><div id="log">…</div></div>
 </div>
 <script>
-let C=null, selected=null, placement={}, hinted={}, marks=new Set(), markMode=false, justPlaced=null;
+let C=null, curDate=null, todayDate=null, selected=null, placement={}, hinted={}, marks=new Set(), markMode=false, justPlaced=null;
 let AC=null;
 function tone(f,t0,d,type,g){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
   const o=AC.createOscillator(),v=AC.createGain();o.type=type||'sine';o.frequency.value=f;
@@ -665,7 +670,7 @@ $('markBtn').onclick=()=>{markMode=!markMode;sfx.select();
   $('result').textContent=markMode?'✕ Mark mode: tap a room to rule it out. Turn it off to place visitors.':'Place mode: tap a visitor, then a room.';};
 $('hintBtn').onclick=async()=>{
   $('result').textContent='💡 Asking the agent…';
-  const h=await api('/api/hint',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  const h=await api('/api/hint',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:curDate})});
   if(h.error){$('result').textContent=h.error;return;}
   placement[h.visitor]=[h.row,h.col]; hinted[h.visitor]=true; C.hints_used=h.hints_used;
   $('result').textContent='💡 The agent whispers: '+h.visitor+' stood at '+'ABCDE'[h.col]+(h.row+1)+'.';
@@ -697,7 +702,7 @@ $('submitBtn').onclick=async()=>{
   if(clash){$('result').textContent='⚠ '+clash+' — one visitor per row and column. Move one of them to an empty row/column.';return;}
   $('result').textContent='🔦 Checking your placement…';
   const r=await api('/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({placement})});
+    body:JSON.stringify({placement,date:curDate})});
   if(r.error){$('result').textContent='⚠ '+r.error;return;}
   C.streak=r.streak;
   if(r.solved){sfx.win();showWin(r);}else sfx.error();
@@ -709,8 +714,23 @@ $('submitBtn').onclick=async()=>{
     :'🔦 '+r.correct+'/5 visitors are correctly placed. Keep deducing.';
   render(); refreshStatus();
 };
-(async()=>{C=await api('/api/today');for(const n in (C.hinted||{})){placement[n]=C.hinted[n];hinted[n]=true;}render();refreshStatus();
-  if(C.solved_today)$('result').textContent='✅ Tonight\\'s case is already solved. Come back tomorrow.';})();
+async function loadCase(d){
+  curDate=d; placement={}; hinted={}; marks=new Set(); selected=null;
+  C=await api('/api/today?date='+d);
+  for(const n in (C.hinted||{})){placement[n]=C.hinted[n];hinted[n]=true;}
+  $('caseKind').textContent=(d===todayDate)?"Tonight's case":'Archive · '+d;
+  $('result').textContent=C.solved_today?'✅ This case is already solved.':'';
+  render(); refreshStatus();
+}
+function shiftDay(n){const d=new Date(curDate+'T12:00:00');d.setDate(d.getDate()+n);
+  const iso=d.toISOString().slice(0,10);
+  const floor=new Date(todayDate+'T12:00:00');floor.setDate(floor.getDate()-30);
+  if(iso>todayDate){$('result').textContent="🌙 Tomorrow's case is not written yet. Come back tonight.";return;}
+  if(iso<floor.toISOString().slice(0,10)){$('result').textContent='🗄 The archive opens 30 nights back.';return;}
+  sfx.select(); loadCase(iso);}
+$('prevDay').onclick=()=>shiftDay(-1);
+$('nextDay').onclick=()=>shiftDay(1);
+(async()=>{const st=await api('/api/status');todayDate=st.today;await loadCase(todayDate);})();
 </script></body></html>
 """
 
