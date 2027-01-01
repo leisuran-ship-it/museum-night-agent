@@ -786,7 +786,7 @@ padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer;margin-top:10
 <div id="toast" style="position:fixed;left:50%;top:18%;transform:translate(-50%,-16px);z-index:70;width:min(420px,calc(100vw - 40px));background:#fff3e0;border:1.5px solid #e07a4e;color:#7a3b1e;box-shadow:0 10px 30px rgba(138,90,18,.25);border-radius:14px;padding:16px 18px;font-size:16px;line-height:1.55;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.65);opacity:0;pointer-events:none;transition:all .25s ease"></div>
 <div class="stats">
   <span class="pill">🗂 <b id="date">Case 1</b></span>
-  <span class="pill">🗂 solved <b id="streak">0</b></span>
+  <span class="pill" id="archivePill" style="cursor:pointer" title="Case archive">🗂 solved <b id="streak">0</b> / 31 ▸</span>
   <span class="pill">💡 hints <b id="hints">0</b></span>
   <span class="pill">🔌 GitHub connector <b id="conn">…</b></span>
   <span class="pill">⏱ <b id="timer">0:00</b></span>
@@ -901,6 +901,16 @@ async function refreshStatus(){
   $('streak').textContent=(s.solved_dates||[]).length;
   $('log').textContent=s.log.map(e=>e.at.slice(11,19)+'  '+e.msg).join('\\n')||'(quiet night)';
 }
+$('archivePill').onclick=async()=>{const st=await api('/api/status');
+  const solved=new Set(st.solved_dates||[]);
+  let rows='';
+  for(let i=0;i<31;i++){const d=new Date(todayDate+'T12:00:00');d.setDate(d.getDate()-i);
+    const iso=d.toISOString().slice(0,10);
+    const unlocked=i===0||solved.has(new Date(d.getTime()+86400000).toISOString().slice(0,10));
+    rows+='<div style="display:flex;justify-content:space-between;padding:9px 4px;border-bottom:1px solid #e3cf9f;color:#4a3520">'
+      +'<span>Case '+(i+1)+'</span><span>'+(solved.has(iso)?'✅ solved':unlocked?'🔓 open':'🔒 locked')+'</span></div>';}
+  toast('🗂 Case archive — solved '+solved.size+' of 31. Solve a case to unlock the next.');
+  $('result').innerHTML='<b>Case archive</b>'+rows;};
 $('undoBtn').onclick=()=>{if(!history.length){toast('Nothing to undo.');return;}
   placement=JSON.parse(history.pop());sfx.mark();render();};
 $('eraseBtn').onclick=()=>{history.push(JSON.stringify(placement));
