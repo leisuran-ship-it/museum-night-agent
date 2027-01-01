@@ -603,11 +603,6 @@ padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer;margin-top:10
   <span class="pill">💡 hints <b id="hints">0</b></span>
   <span class="pill">🔌 GitHub connector <b id="conn">…</b></span>
 </div>
-<div style="display:flex;gap:8px;align-items:center;margin:4px 0 10px">
-<button id="prevDay" style="flex:1;background:transparent;color:#f2c14e;border:1px solid #6b5836;border-radius:999px;padding:8px 0;font-family:inherit;cursor:pointer">← Prev case</button>
-<span id="caseKind" style="color:#b7a276;font-size:13px;min-width:92px;text-align:center">Case 1</span>
-<button id="nextDay" style="flex:1;background:transparent;color:#f2c14e;border:1px solid #6b5836;border-radius:999px;padding:8px 0;font-family:inherit;cursor:pointer">Next case →</button>
-</div>
 <p id="title" style="color:#f2c14e;font-size:19px;margin:2px 0 10px"></p>
 <div class="card"><h2>Witness statements (all true)</h2><ol id="clues"></ol>
 <p class="small">One visitor per row and per column. Hatched cells are display
@@ -736,8 +731,7 @@ async function loadCase(d){
   C=await api('/api/today?date='+d);
   for(const n in (C.hinted||{})){placement[n]=C.hinted[n];hinted[n]=true;}
   const num=Math.round((new Date(todayDate)-new Date(d))/86400000)+1;
-  $('caseKind').textContent='Case '+num+' / 31';
-  $('briefTitle').dataset.num=num;
+    $('briefTitle').dataset.num=num;
   $('result').textContent=C.solved_today?'✅ This case is already solved.':'';
   $('briefTitle').textContent='Case '+$('briefTitle').dataset.num+': '+C.title;
   $('briefStory').textContent=C.story;
@@ -752,8 +746,6 @@ function shiftDay(n){const d=new Date(curDate+'T12:00:00');d.setDate(d.getDate()
   if(iso<floor.toISOString().slice(0,10)){$('result').textContent='🗂 You have reached the last case in the archive.';return;}
   sfx.select(); loadCase(iso);}
 $('beginBtn').onclick=()=>{sfx.select();$('brief').style.display='none';window.scrollTo(0,0);};
-$('prevDay').onclick=()=>shiftDay(-1);
-$('nextDay').onclick=()=>shiftDay(1);
 (async()=>{const st=await api('/api/status');todayDate=st.today;await loadCase(todayDate);})();
 </script></body></html>
 """
