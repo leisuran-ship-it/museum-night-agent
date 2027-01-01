@@ -386,7 +386,14 @@ def generate_case(date_str, salt=""):
             alive = best_alive
 
         if clues is not None and len(alive) == 1:
-            break
+            room_people = {}
+            for i, (r, c) in enumerate(solution):
+                room_people.setdefault(rooms[r * GRID + c], []).append(i)
+            pairs = [v for v in room_people.values() if len(v) == 2]
+            if pairs:
+                owner_idx, culprit_idx = pairs[0]
+                break
+            clues = None
     if clues is not None:
         for cand in pool:
             if len(clues) >= 6:
@@ -405,7 +412,9 @@ def generate_case(date_str, salt=""):
             f"came back, {exhibit} was gone from its case. Five people were "
             f"still inside, each alone in a different row and a different "
             f"column of the floor plan. Nobody could stand on a display case. "
-            f"Place all five visitors where they stood when the lights died."
+            f"Place all five visitors where they stood when the lights died. "
+            f"The thief was alone in a room with {names[owner_idx]}, the "
+            f"exhibit's owner — accuse them once everyone is placed."
         ),
         "visitors": [{"name": n, "role": r, "color": VISITOR_COLORS[i]}
                      for i, (n, r) in enumerate(visitors)],
@@ -414,6 +423,8 @@ def generate_case(date_str, salt=""):
         "room_defs": [{"name": n, "color": c, "icon": i} for n, c, i in ROOMS],
         "furniture": furniture,
         "clues": [_clue_text(c, names) for c in clues],
+        "owner": names[owner_idx],
+        "_culprit": names[culprit_idx],
         "_clue_objs": clues,
         "_solution": solution,
     }
@@ -422,7 +433,7 @@ def generate_case(date_str, salt=""):
 def public_case(case):
     """Client-safe view: no solution, no clue internals."""
     return {k: case[k] for k in
-            ("date", "title", "story", "visitors", "blocked", "clues",
+            ("date", "title", "story", "visitors", "blocked", "clues", "owner",
              "rooms", "room_defs", "furniture")}
 
 
@@ -565,6 +576,19 @@ def action_hint(date_str):
         if not remaining:
             return {"error": "All five visitors already revealed by hints."}
         idx = remaining[0]
+        tier = state.setdefault("hint_tier", {}).get(date_str, 0) % 3 + 1
+        state["hint_tier"][date_str] = tier
+        r0, c0 = case["_solution"][idx]
+        room_name = case["room_defs"][case["rooms"][r0 * GRID + c0]]["name"]
+        if tier < 3:
+            log_event(state, f"Hint tier {tier} for {date_str}: "
+                             f"{case['visitors'][idx]['name']}")
+            save_state(state)
+            msg = (f"{case['visitors'][idx]['name']} was in the {room_name}."
+                   if tier == 1 else
+                   f"Look in the {room_name} — one spot there fits every clue.")
+            return {"visitor": case["visitors"][idx]["name"], "tier": tier,
+                    "message": msg, "hints_used": len(hinted)}
         hinted.append(idx)
         log_event(state, f"Hint given for {date_str}: "
                          f"{case['visitors'][idx]['name']} revealed "
@@ -572,10 +596,10 @@ def action_hint(date_str):
         save_state(state)
         r, c = case["_solution"][idx]
         return {"visitor": case["visitors"][idx]["name"], "index": idx,
-                "row": r, "col": c, "hints_used": len(hinted)}
+                "tier": 3, "row": r, "col": c, "hints_used": len(hinted)}
 
 
-def action_submit(date_str, placement):
+def action_submit(date_str, placement, culprit=None):
     """placement: {visitor_name: [row, col]}. Returns correct count only -
     never which visitors are right - so it cannot be brute-forced cheaply."""
     case = generate_case(date_str, SALT)
@@ -591,7 +615,8 @@ def action_submit(date_str, placement):
         return {"error": "Illegal placement: one visitor per row and column, "
                          "and nobody on a display case."}
     correct = sum(1 for i in range(GRID) if pos[i] == case["_solution"][i])
-    solved = correct == GRID
+    culprit_ok = culprit == case["_culprit"]
+    solved = correct == GRID and culprit_ok
     with _lock:
         state = load_state()
         state["attempts"][date_str] = state["attempts"].get(date_str, 0) + 1
@@ -615,9 +640,16 @@ def action_submit(date_str, placement):
         elif solved:
             log_event(state, f"Case {date_str} submitted correct again (already solved).")
         else:
-            log_event(state, f"Submission for {date_str}: {correct}/5 correct.")
+            log_event(state, f"Submission for {date_str}: {correct}/5 correct, "
+                             f"culprit {'right' if culprit_ok else 'wrong'}.")
         save_state(state)
+        mistakes = max(0, state["attempts"][date_str] - (1 if solved else 0))
+        hints_n = len(state["hints"].get(date_str, []))
+        stars = 0 if mistakes >= 3 else (3 if hints_n <= 2 and mistakes == 0
+                else 2 if hints_n <= 5 and mistakes <= 1 else 1)
         return {"correct": correct, "solved": solved, "already_solved": already,
+                "culprit_ok": culprit_ok, "mistakes": mistakes, "stars": stars,
+                "culprit": case["_culprit"] if solved else None,
                 "attempts": state["attempts"][date_str],
                 "streak": compute_streak(state["solved"].keys(),
                                          date.fromisoformat(today_str())),
@@ -737,7 +769,7 @@ padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer;margin-top:10
 · Hatched cells (crate, cabinet, vase…) — nobody stands there. Chairs are fine to sit on.<br>
 · Every witness statement is true. Exactly one solution.<br>· Rooms are colored zones — clues name them.<br>
 · Tap a visitor, then a room. ✕ Mark mode rules rooms out.<br>
-· Hint reveals one visitor. Accuse when all five are placed.
+· Hint gives 3 levels of help. When all five are placed, accuse the thief — alone in a room with the owner.
 </div>
 <p id="briefVisitors" style="color:#8a6d4a;text-align:center;line-height:1.6"></p>
 <button id="beginBtn" style="background:#f2c14e;color:#241a08;font-weight:bold;font-size:18px;border:none;border-radius:14px;padding:15px 0;width:100%;cursor:pointer;font-family:inherit;margin-top:14px">Begin investigation</button>
@@ -748,6 +780,8 @@ padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer;margin-top:10
   <span class="pill">🗂 solved <b id="streak">0</b></span>
   <span class="pill">💡 hints <b id="hints">0</b></span>
   <span class="pill">🔌 GitHub connector <b id="conn">…</b></span>
+  <span class="pill">⏱ <b id="timer">0:00</b></span>
+  <span class="pill">⭐ mistakes <b id="mistakes">0</b>/3</span>
 </div>
 <p id="title" style="color:#f2c14e;font-size:19px;margin:2px 0 10px"></p>
 <div class="layout"><div><div class="card"><h2>Witness statements (all true)</h2><ol id="clues"></ol>
@@ -759,6 +793,11 @@ padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer;margin-top:10
     <button class="act" id="hintBtn">💡 Hint</button>
     <button class="act" id="submitBtn">Accuse / Submit</button>
   </div>
+  <div class="btns">
+    <button class="act" id="undoBtn">↩ Undo</button>
+    <button class="act" id="eraseBtn">⌫ Erase</button>
+    <button class="act" id="checkBtn">✓ Check rows</button>
+  </div>
   <div id="result"></div>
 </div>
 <div class="card"><h2>Agent log</h2><div id="log">…</div></div></div>
@@ -768,7 +807,7 @@ padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer;margin-top:10
 </div></div>
 </div>
 <script>
-let C=null, curDate=null, todayDate=null, selected=null, placement={}, hinted={}, marks=new Set(), markMode=false, justPlaced=null;
+let C=null, curDate=null, todayDate=null, selected=null, placement={}, hinted={}, marks=new Set(), markMode=false, justPlaced=null, history=[], startAt=null, timerInt=null;
 let AC=null;
 function tone(f,t0,d,type,g){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
   const o=AC.createOscillator(),v=AC.createGain();o.type=type||'sine';o.frequency.value=f;
@@ -792,6 +831,11 @@ function render(){
   $('streak').textContent=C.streak;
   $('clues').innerHTML=C.clues.map(c=>'<li>'+c+'</li>').join('');
   const blocked=new Set(C.blocked.map(b=>b[0]+','+b[1]));
+  const hl=new Set();
+  if(selected){const my=C.clues.filter(t=>t.includes(selected));
+    C.room_defs.forEach((rd,i)=>{if(my.some(t=>t.includes(rd.name)))
+      C.rooms.forEach((rm,k)=>{if(rm===i)hl.add(Math.floor(k/5)+','+(k%5));});});
+    (C.furniture||[]).forEach(f=>{if(my.some(t=>t.includes(f.label)))hl.add(f.row+','+f.col);});}
   const at={}; for(const n in placement) at[placement[n][0]+','+placement[n][1]]=n;
   let h='';
   for(let r=0;r<5;r++)for(let c=0;c<5;c++){
@@ -802,7 +846,7 @@ function render(){
     const bw=(same(r-1,c)?1:3.5)+'px '+(same(r,c+1)?1:3.5)+'px '+(same(r+1,c)?1:3.5)+'px '+(same(r,c-1)?1:3.5)+'px';
     const firstOfRoom=C.rooms&&C.rooms.indexOf(room)===r*5+c;
     const furn=(C.furniture||[]).find(f=>f.row===r&&f.col===c);
-    h+='<button class="cell'+(blocked.has(k)?' blocked':'')+(hinted[name]?' hinted':'')+(justPlaced===k?' pop':'')+
+    h+='<button class="cell'+(blocked.has(k)?' blocked':'')+(hinted[name]?' hinted':'')+(hl.has(k)?' hinted':'')+(justPlaced===k?' pop':'')+
        '" data-r="'+r+'" data-c="'+c+'" style="background:'+rd.color+';border-width:'+bw+';border-color:#4a3520">'+
        (blocked.has(k)?'<span class="furn">'+(furn?furn.icon:'🗄️')+'</span><span class="furnlabel">'+(furn?furn.label:'case')+'</span>':marks.has(k)&&!v?'<span class="xmark">✕</span>':v?'<span class="who" style="color:'+v.color+'">'+v.name+
        '</span><span class="role">'+v.role+'</span>':'')+
@@ -822,10 +866,18 @@ function tap(r,c){
   if(C.blocked.some(b=>b[0]===r&&b[1]===c)){sfx.error();toast('🗄 That is a display case — nobody can stand there. Pick an empty room.');return;}
   if(markMode){const k=r+','+c;marks.has(k)?marks.delete(k):marks.add(k);sfx.mark();render();return;}
   const occupant=Object.keys(placement).find(n=>placement[n][0]===r&&placement[n][1]===c);
-  if(occupant&&(!selected||selected===occupant)){delete placement[occupant];render();return;}
+  if(occupant&&(!selected||selected===occupant)){history.push(JSON.stringify(placement));delete placement[occupant];selected=occupant;render();return;}
   if(!selected){toast('Pick a visitor chip first, then tap a room.');return;}
-  if(occupant)delete placement[occupant];
-  placement[selected]=[r,c]; marks.delete(r+','+c); justPlaced=r+','+c; selected=null; sfx.place(); render(); setTimeout(()=>justPlaced=null,320);
+  history.push(JSON.stringify(placement));
+  const prev=placement[selected];
+  if(occupant&&prev)placement[occupant]=prev; else if(occupant)delete placement[occupant];
+  placement[selected]=[r,c]; marks.delete(r+','+c); justPlaced=r+','+c; sfx.place();
+  const clash=Object.keys(placement).find(n=>n!==selected&&(placement[n][0]===r||placement[n][1]===c));
+  if(clash){sfx.error();toast('⚠ '+selected+' and '+clash+' share a '+(placement[clash][0]===r?'row':'column')+' — one visitor per row and column.');}
+  const next=C.visitors.find(v=>!placement[v.name]);
+  selected=next?next.name:null;
+  $('result').textContent=next?('👉 '+selected+' selected — now tap a room.'):'All five placed — accuse the thief!';
+  render(); setTimeout(()=>justPlaced=null,320);
 }
 async function refreshStatus(){
   const s=await api('/api/status');
@@ -833,6 +885,18 @@ async function refreshStatus(){
   $('streak').textContent=(s.solved_dates||[]).length;
   $('log').textContent=s.log.map(e=>e.at.slice(11,19)+'  '+e.msg).join('\\n')||'(quiet night)';
 }
+$('undoBtn').onclick=()=>{if(!history.length){toast('Nothing to undo.');return;}
+  placement=JSON.parse(history.pop());sfx.mark();render();};
+$('eraseBtn').onclick=()=>{history.push(JSON.stringify(placement));
+  placement={};marks.clear();selected=null;sfx.mark();render();
+  $('result').textContent='Board cleared. Pick a visitor chip first.';};
+$('checkBtn').onclick=()=>{const seen={};let bad=null;
+  for(const n in placement){const[r,c]=placement[n];
+    if(seen['r'+r])bad=n+' and '+seen['r'+r]+' share a row';
+    if(seen['c'+c])bad=n+' and '+seen['c'+c]+' share a column';
+    seen['r'+r]=n;seen['c'+c]=n;}
+  if(bad){sfx.error();toast('⚠ '+bad+'.');}
+  else toast('✓ No row or column conflicts.');};
 $('markBtn').onclick=()=>{markMode=!markMode;sfx.select();
   $('markBtn').className=markMode?'on':'';
   $('markBtn').textContent=markMode?'✕ Mark mode ON — tap rooms to rule out, tap again to undo':'✕ Mark mode: tap rooms to rule them out';
@@ -843,8 +907,11 @@ $('hintBtn').onclick=async()=>{
   catch(e){btn.disabled=false;btn.textContent='💡 Hint';toast('⚠ The agent is waking up — tap Hint again in a few seconds.');return;}
   btn.disabled=false;btn.textContent='💡 Hint';
   if(h.error){toast('⚠ '+h.error);return;}
+  if(h.tier<3){selected=h.visitor;
+    $('result').textContent='💡 Hint '+h.tier+'/3: '+h.message+' (tap Hint again for more)';
+    render(); refreshStatus(); return;}
   placement[h.visitor]=[h.row,h.col]; hinted[h.visitor]=true; C.hints_used=h.hints_used;
-  $('result').textContent='💡 The agent whispers: '+h.visitor+' stood in the '+(C.room_defs?C.room_defs[C.rooms[h.row*5+h.col]].name:'museum')+'.';
+  $('result').textContent='💡 Hint 3/3: '+h.visitor+' stood in the '+(C.room_defs?C.room_defs[C.rooms[h.row*5+h.col]].name:'museum')+' — placed for you.';
   render(); refreshStatus();
 };
 function showWin(r){
@@ -853,7 +920,7 @@ function showWin(r){
   d.innerHTML='<div id="winCard" style="width:min(440px,100%);background:linear-gradient(170deg,#2a2013,#171310);border:1px solid #f2c14e;border-radius:18px;padding:28px 24px;text-align:center">'
    +'<div style="font-size:52px">🪞</div>'
    +'<h2 style="font-size:26px;text-transform:none;letter-spacing:0">Case solved!</h2>'
-   +'<p style="color:#f3e9d2;line-height:1.6">The bronze mirror is back in its case.<br>🗂 Case solved · streak <b>'+r.streak+'</b> · 💡 '+C.hints_used+' hint(s) used</p>'
+   +'<p style="color:#f3e9d2;line-height:1.6">'+(r.culprit?r.culprit+' took it — alone with '+C.owner+' when the lights died.':'The exhibit is back in its case.')+'<br>'+('⭐'.repeat(r.stars||0)||'☆')+' · ⏱ '+$('timer').textContent+' · 💡 '+C.hints_used+' hint(s) · mistakes '+r.mistakes+'/3</p>'
    +'<p style="color:#b7a276;font-size:13px">'+(r.github_sync&&r.github_sync.synced?'✅ Result written to GitHub via the Sprites connector.':'Result recorded by the agent.')+'<br>The next case is waiting in the archive.</p>'
    +'<button id="nextCase" style="background:transparent;color:#f2c14e;border:1px solid #f2c14e;border-radius:12px;padding:12px 0;width:100%;font-size:16px;cursor:pointer;font-family:inherit;margin-top:8px">Next case →</button>'
    +'<button id="closeWin" style="background:transparent;color:#b7a276;border:1px solid #6b5836;border-radius:12px;padding:11px 0;width:100%;font-size:15px;cursor:pointer;font-family:inherit;margin-top:8px">Back to the floor plan</button></div>';
@@ -861,6 +928,17 @@ function showWin(r){
   d.querySelector('#closeWin').onclick=()=>d.remove();
   d.querySelector('#nextCase').onclick=()=>{d.remove();shiftDay(curDate===todayDate?-1:1);};
 }
+function pickCulprit(){return new Promise(res=>{
+  const d=document.createElement('div');
+  d.style.cssText='position:fixed;inset:0;z-index:65;background:rgba(74,53,32,.55);display:flex;align-items:center;justify-content:center;padding:20px';
+  d.innerHTML='<div style="width:min(440px,100%);background:#fffdf6;border:1px solid #e3cf9f;border-radius:18px;padding:24px;text-align:center">'
+   +'<h2 style="font-size:22px;text-transform:none;letter-spacing:0">Who is the thief?</h2>'
+   +'<p style="color:#5d4630;line-height:1.6">The thief was alone in a room with <b>'+C.owner+'</b>, the owner. Accuse one visitor:</p>'
+   +C.visitors.filter(v=>v.name!==C.owner).map(v=>'<button data-n="'+v.name+'" style="display:block;width:100%;margin:8px 0;padding:12px;border-radius:12px;border:2px solid '+v.color+';background:#fffdf6;font-family:inherit;font-size:16px;cursor:pointer">'+v.name+' · '+v.role+'</button>').join('')
+   +'<button data-n="" style="background:transparent;border:none;color:#8a6d4a;font-family:inherit;cursor:pointer;margin-top:6px">Not yet — back to the floor plan</button></div>';
+  document.body.appendChild(d);
+  d.querySelectorAll('button').forEach(b=>b.onclick=()=>{d.remove();res(b.dataset.n||null);});
+});}
 $('submitBtn').onclick=async()=>{
   const names=Object.keys(placement);
   if(names.length<5){sfx.error();toast('⚠ Place all 5 visitors first — '+names.length+'/5 placed. Tap a visitor chip, then a room.');return;}
@@ -870,12 +948,16 @@ $('submitBtn').onclick=async()=>{
     if(seenC[c])clash=n+' and '+seenC[c]+' share a column';
     seenR[r]=n;seenC[c]=n;}
   if(clash){sfx.error();toast('⚠ '+clash+' — one visitor per row and column. Move one of them to an empty row/column.');return;}
+  const culprit=await pickCulprit(); if(!culprit)return;
   $('result').textContent='🔦 Checking your placement…';
   const r=await api('/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({placement,date:curDate})});
+    body:JSON.stringify({placement,date:curDate,culprit})});
   if(r.error){toast('⚠ '+r.error);return;}
   C.streak=r.streak;
-  if(r.solved){sfx.win();showWin(r);}else{sfx.error();toast('🔦 '+r.correct+'/5 visitors are correctly placed. Keep deducing.');}
+  $('mistakes').textContent=r.mistakes;
+  if(r.solved){sfx.win();showWin(r);}else{sfx.error();
+    toast(r.correct===5?'🔦 Everyone is placed right — but that is not the thief. The thief was alone with '+C.owner+'.'
+      :'🔦 '+r.correct+'/5 visitors are correctly placed. Mistake '+r.mistakes+'/3 — keep deducing.');}
   $('result').textContent=r.solved
     ?'🎉 Case solved! Streak '+r.streak+'. '+(r.github_sync
       ?(r.github_sync.synced?'Result written to GitHub via the Sprites connector.'
@@ -903,7 +985,10 @@ function shiftDay(n){const d=new Date(curDate+'T12:00:00');d.setDate(d.getDate()
   if(iso>todayDate){$('result').textContent="🗂 That was the latest case. The archive holds 31 cases.";return;}
   if(iso<floor.toISOString().slice(0,10)){$('result').textContent='🗂 You have reached the last case in the archive.';return;}
   sfx.select(); loadCase(iso);}
-$('beginBtn').onclick=()=>{sfx.select();$('brief').style.display='none';window.scrollTo(0,0);};
+$('beginBtn').onclick=()=>{sfx.select();$('brief').style.display='none';window.scrollTo(0,0);
+  startAt=Date.now();clearInterval(timerInt);
+  timerInt=setInterval(()=>{const sec=Math.floor((Date.now()-startAt)/1000);
+    $('timer').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');},1000);};
 (async()=>{const st=await api('/api/status');todayDate=st.today;await loadCase(todayDate);})();
 </script></body></html>
 """
@@ -959,7 +1044,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/hint":
                 self._json(action_hint(d))
             elif u.path == "/api/submit":
-                self._json(action_submit(d, body.get("placement") or {}))
+                self._json(action_submit(d, body.get("placement") or {}, body.get("culprit")))
             else:
                 self._json({"error": "not found"}, 404)
         except (ValueError, json.JSONDecodeError):
