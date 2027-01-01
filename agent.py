@@ -74,7 +74,7 @@ ROOM_LAYOUTS = [
     [2,2,1,1,0, 2,3,3,1,0, 4,3,3,0,0, 4,4,5,5,0, 4,5,5,5,1],
     [0,1,1,2,2, 0,0,1,2,3, 4,0,1,3,3, 4,4,5,5,3, 4,5,5,5,3],
 ]
-FURNITURE = [("🪑","chair"),("📦","crate"),("🗄️","cabinet"),
+FURNITURE = [("📦","crate"),("🗄️","cabinet"),
              ("🪞","mirror stand"),("🏺","vase"),("🕯️","candelabra")]
 
 VISITOR_POOL = [
@@ -678,6 +678,8 @@ background:linear-gradient(160deg,rgba(255,233,176,.10),rgba(0,0,0,.25));
 color:#3a2c1c;font-size:11px;cursor:pointer;padding:2px;position:relative;
 display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 .cell.blocked{cursor:not-allowed}
+.cell.blocked::after{content:'';position:absolute;inset:0;pointer-events:none;
+background:repeating-linear-gradient(45deg,transparent 0 9px,rgba(74,53,32,.28) 9px 11px)}
 .cell .who{font-size:15px;font-weight:bold}
 .cell .roomtag{position:absolute;bottom:3px;left:2px;
 background:rgba(255,255,255,.92);color:#4a3520;font-size:8px;padding:1px 5px;
@@ -732,7 +734,7 @@ padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer;margin-top:10
 <div style="border:1px solid #e3cf9f;background:rgba(255,252,244,.85);border-radius:14px;padding:14px 16px;margin:16px 0;color:#5d4630;line-height:1.7;font-size:14.5px">
 <b style="color:#8a5a12">How to play</b><br>
 · Five visitors, one per row and per column.<br>
-· Furniture cells (chair, crate, cabinet…) — nobody stands there.<br>
+· Hatched cells (crate, cabinet, vase…) — nobody stands there. Chairs are fine to sit on.<br>
 · Every witness statement is true. Exactly one solution.<br>· Rooms are colored zones — clues name them.<br>
 · Tap a visitor, then a room. ✕ Mark mode rules rooms out.<br>
 · Hint reveals one visitor. Accuse when all five are placed.
@@ -749,8 +751,7 @@ padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer;margin-top:10
 </div>
 <p id="title" style="color:#f2c14e;font-size:19px;margin:2px 0 10px"></p>
 <div class="layout"><div><div class="card"><h2>Witness statements (all true)</h2><ol id="clues"></ol>
-<p class="small">One visitor per row and per column. Furniture cells — nobody
-stands there. The agent verified this case has exactly one solution.</p></div>
+<p class="small">One visitor per row and per column. Hatched cells — nobody stands there. The agent verified this case has exactly one solution.</p></div>
 <div class="card"><h2>Visitors — tap one, then a room</h2>
   <div class="chips" id="chips"></div>
   <button id="markBtn">✕ Mark mode: tap rooms to rule them out</button>
@@ -805,6 +806,7 @@ function render(){
        '" data-r="'+r+'" data-c="'+c+'" style="background:'+rd.color+';border-width:'+bw+';border-color:#4a3520">'+
        (blocked.has(k)?'<span class="furn">'+(furn?furn.icon:'🗄️')+'</span><span class="furnlabel">'+(furn?furn.label:'case')+'</span>':marks.has(k)&&!v?'<span class="xmark">✕</span>':v?'<span class="who" style="color:'+v.color+'">'+v.name+
        '</span><span class="role">'+v.role+'</span>':'')+
+       (!blocked.has(k)&&!v&&(r*5+c)%7===3?'<span class="furn" style="opacity:.85">🪑</span><span class="furnlabel">chair</span>':'')+
        (firstOfRoom&&!v?'<span class="roomtag">'+rd.icon+' '+rd.name.replace(' Corner','').replace(' Room','').replace(' Vault','').replace(' Nook','').replace(' Lab','').replace(' Court','')+'</span>':'')+'</button>';
   }
   $('board').innerHTML=h;
