@@ -702,8 +702,8 @@ DEMO_HTML = """<!doctype html>
 *{box-sizing:border-box} body{margin:0;font-family:Georgia,'Times New Roman',serif;
 background:radial-gradient(120% 60% at 50% 0%,#fdf6e3 0%,#f7ecd2 55%,#f1e2c4 100%);
 color:#4a3520;min-height:100vh}
-.wrap{max-width:1120px;margin:0 auto;padding:22px 28px 40px}
-.layout{display:grid;grid-template-columns:400px 1fr;gap:20px;align-items:start}
+.wrap{max-width:460px;margin:0 auto;padding:18px 16px 110px}
+.layout{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
 @media(max-width:820px){.layout{grid-template-columns:1fr}}
 h1{font-size:26px;margin:6px 0 2px;color:#8a5a12;letter-spacing:.5px}
 .sub{font-size:13px;color:#8a6d4a;margin-bottom:12px}
