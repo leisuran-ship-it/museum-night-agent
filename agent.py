@@ -141,6 +141,22 @@ def _clue_text(clue, names):
         return f"{A} and {B} were in the same room."
     if t == "diff_room":
         return f"{A} and {B} were in different rooms."
+    if t == "beside_furniture":
+        return f"{A} stood beside the {clue['label']}."
+    if t == "room_has":
+        return f"{A} was in a room with a {clue['label']}."
+    if t == "alone_room":
+        return f"{A} was alone in their room."
+    if t == "shared_room":
+        return f"{A} shared their room with another visitor."
+    if t == "beside_person":
+        return f"{A} stood beside {B}."
+    if t == "not_beside_person":
+        return f"{A} did not stand beside {B}."
+    if t == "room_north_of":
+        return f"{A}'s room was north of {B}'s room."
+    if t == "room_west_of":
+        return f"{A}'s room was west of {B}'s room."
     if t == "far_rows":
         return f"{A} and {B} were at least three rows apart."
     raise ValueError(t)
@@ -167,7 +183,26 @@ def _clue_holds(clue, pos):
     if t in ("in_room", "not_room"):
         room = clue["rooms"][ra * GRID + ca]
         return (room == v) if t == "in_room" else (room != v)
-    rb, cb = pos[b]
+    if t == "beside_furniture":
+        return abs(ra - clue["fr"]) + abs(ca - clue["fc"]) == 1
+    if t == "room_has":
+        return clue["rooms"][ra * GRID + ca] == clue["rooms"][clue["fr"] * GRID + clue["fc"]]
+    rb, cb = pos[b] if b is not None else (ra, ca)
+    if t in ("alone_room", "shared_room"):
+        others = [p for i, p in enumerate(pos) if i != a]
+        same = any(clue["rooms"][p[0] * GRID + p[1]] == clue["rooms"][ra * GRID + ca] for p in others)
+        return (not same) if t == "alone_room" else same
+    if t in ("room_north_of", "room_west_of"):
+        def centroid(room):
+            cells = [(i // GRID, i % GRID) for i, x in enumerate(clue["rooms"]) if x == room]
+            return (sum(r for r, c in cells) / len(cells),
+                    sum(c for r, c in cells) / len(cells))
+        ca_ = centroid(clue["rooms"][ra * GRID + ca])
+        cb_ = centroid(clue["rooms"][rb * GRID + cb])
+        return ca_[0] < cb_[0] if t == "room_north_of" else ca_[1] < cb_[1]
+    if t in ("beside_person", "not_beside_person"):
+        adj = abs(ra - rb) + abs(ca - cb) == 1
+        return adj if t == "beside_person" else not adj
     if t in ("same_room", "diff_room"):
         same = clue["rooms"][ra * GRID + ca] == clue["rooms"][rb * GRID + cb]
         return same if t == "same_room" else not same
@@ -189,6 +224,22 @@ def _clue_holds(clue, pos):
         return f"{A} and {B} were in the same room."
     if t == "diff_room":
         return f"{A} and {B} were in different rooms."
+    if t == "beside_furniture":
+        return f"{A} stood beside the {clue['label']}."
+    if t == "room_has":
+        return f"{A} was in a room with a {clue['label']}."
+    if t == "alone_room":
+        return f"{A} was alone in their room."
+    if t == "shared_room":
+        return f"{A} shared their room with another visitor."
+    if t == "beside_person":
+        return f"{A} stood beside {B}."
+    if t == "not_beside_person":
+        return f"{A} did not stand beside {B}."
+    if t == "room_north_of":
+        return f"{A}'s room was north of {B}'s room."
+    if t == "room_west_of":
+        return f"{A}'s room was west of {B}'s room."
     if t == "far_rows":
         return abs(ra - rb) >= 3
     raise ValueError(t)
@@ -201,53 +252,56 @@ CLUE_COST = {
     "adjacent_cols": 1.0, "far_rows": 1.0, "diagonal": 1.3,
     "wall": 1.5, "exact_row": 2.6, "exact_col": 2.6,
     "in_room": 1.4, "not_room": 1.2, "same_room": 1.1, "diff_room": 1.1,
+    "beside_furniture": 1.6, "beside_person": 1.5, "not_beside_person": 1.2, "room_north_of": 1.0, "room_west_of": 1.0, "room_has": 1.3, "alone_room": 1.1, "shared_room": 1.1,
 }
 
 
-def _candidate_clues(solution, rooms=None):
-    """Every clue of our types that is true of the solution."""
+def _candidate_clues(solution, rooms=None, furniture=None):
+    """Room-and-furniture clues only: no rows, columns or compass."""
     out = []
+    if not rooms:
+        return out
     for a in range(GRID):
         ra, ca = solution[a]
-        out.append({"type": "row_band", "a": a, "v": 0 if ra <= 1 else 1 if ra == 2 else 2})
-        out.append({"type": "col_band", "a": a, "v": 0 if ca <= 1 else 1 if ca == 2 else 2})
-        out.append({"type": "exact_row", "a": a, "v": ra})
-        out.append({"type": "exact_col", "a": a, "v": ca})
-        for v in range(GRID):
-            if v != ca:
-                out.append({"type": "not_col", "a": a, "v": v})
-            if v != ra:
-                out.append({"type": "not_row", "a": a, "v": v})
-        for v, hit in enumerate([ca == 0, ca == GRID - 1, ra == 0, ra == GRID - 1]):
-            if hit:
-                out.append({"type": "wall", "a": a, "v": v})
-        if rooms:
-            my = rooms[ra * GRID + ca]
-            out.append({"type": "in_room", "a": a, "v": my, "rooms": rooms})
-            for v in range(len(ROOMS)):
-                if v != my:
-                    out.append({"type": "not_room", "a": a, "v": v, "rooms": rooms})
+        my = rooms[ra * GRID + ca]
+        out.append({"type": "in_room", "a": a, "v": my, "rooms": rooms})
+        for v in range(len(ROOMS)):
+            if v != my:
+                out.append({"type": "not_room", "a": a, "v": v, "rooms": rooms})
+        shared = any(i != a and rooms[p[0] * GRID + p[1]] == my
+                     for i, p in enumerate(solution))
+        out.append({"type": "shared_room" if shared else "alone_room",
+                    "a": a, "rooms": rooms})
+        for f in (furniture or []):
+            if abs(ra - f["row"]) + abs(ca - f["col"]) == 1:
+                out.append({"type": "beside_furniture", "a": a,
+                            "fr": f["row"], "fc": f["col"],
+                            "label": f["label"], "rooms": rooms})
+            if rooms[f["row"] * GRID + f["col"]] == my:
+                out.append({"type": "room_has", "a": a,
+                            "fr": f["row"], "fc": f["col"],
+                            "label": f["label"], "rooms": rooms})
         for b in range(GRID):
-            if a == b:
-                continue
-            if rooms and a < b:
-                same = rooms[ra * GRID + ca] == rooms[solution[b][0] * GRID + solution[b][1]]
+            if a < b:
+                same = my == rooms[solution[b][0] * GRID + solution[b][1]]
                 out.append({"type": "same_room" if same else "diff_room",
                             "a": a, "b": b, "rooms": rooms})
-            rb, cb = solution[b]
-            if ra < rb:
-                out.append({"type": "north_of", "a": a, "b": b})
-            if ca < cb:
-                out.append({"type": "west_of", "a": a, "b": b})
-            if a < b:
-                if abs(ra - rb) == 1:
-                    out.append({"type": "adjacent_rows", "a": a, "b": b})
-                if abs(ca - cb) == 1:
-                    out.append({"type": "adjacent_cols", "a": a, "b": b})
-                if abs(ra - rb) == 1 and abs(ca - cb) == 1:
-                    out.append({"type": "diagonal", "a": a, "b": b})
-                if abs(ra - rb) >= 3:
-                    out.append({"type": "far_rows", "a": a, "b": b})
+                def cent(room):
+                    cells = [(i // GRID, i % GRID) for i, x in enumerate(rooms) if x == room]
+                    return (sum(r for r, c in cells) / len(cells),
+                            sum(c for r, c in cells) / len(cells))
+                ca_ = cent(my); cb_ = cent(rooms[solution[b][0] * GRID + solution[b][1]])
+                if ca_[0] != cb_[0]:
+                    out.append({"type": "room_north_of",
+                                "a": a if ca_[0] < cb_[0] else b,
+                                "b": b if ca_[0] < cb_[0] else a, "rooms": rooms})
+                if ca_[1] != cb_[1]:
+                    out.append({"type": "room_west_of",
+                                "a": a if ca_[1] < cb_[1] else b,
+                                "b": b if ca_[1] < cb_[1] else a, "rooms": rooms})
+                adj = (abs(ra - solution[b][0]) + abs(ca - solution[b][1]) == 1)
+                out.append({"type": "beside_person" if adj else "not_beside_person",
+                            "a": a, "b": b, "rooms": rooms})
     return out
 
 
@@ -280,53 +334,68 @@ def generate_case(date_str, salt=""):
     rng = _seeded_rng(date_str, salt)
     visitors = rng.sample(VISITOR_POOL, GRID)
     names = [v[0] for v in visitors]
-    rows = list(range(GRID)); rng.shuffle(rows)
-    cols = list(range(GRID)); rng.shuffle(cols)
-    solution = [(rows[i], cols[i]) for i in range(GRID)]
+    clues = None
+    for _attempt in range(60):
+        rows = list(range(GRID)); rng.shuffle(rows)
+        cols = list(range(GRID)); rng.shuffle(cols)
+        solution = [(rows[i], cols[i]) for i in range(GRID)]
 
-    free = [(r, c) for r in range(GRID) for c in range(GRID)
-            if (r, c) not in solution]
-    rng.shuffle(free)
-    blocked = sorted(free[:5])  # display cases nobody can stand on
+        free = [(r, c) for r in range(GRID) for c in range(GRID)
+                if (r, c) not in solution]
+        rng.shuffle(free)
+        blocked = sorted(free[:5])  # display cases nobody can stand on
 
-    # Greedy clue selection until the solver proves a unique solution.
-    rooms = list(rng.choice(ROOM_LAYOUTS))
-    pool = _candidate_clues(solution, rooms)
-    rng.shuffle(pool)
-    clues, remaining = [], None
-    placements = list(all_placements(blocked))
-    alive = placements
-    # Seed with two room clues so every case is about the rooms, too.
-    room_pool = [c for c in pool if c["type"] in ("in_room", "same_room")]
-    rng.shuffle(room_pool)
-    seeded_people = set()
-    for cand in room_pool:
-        if len(clues) >= 2:
-            break
-        if cand["a"] in seeded_people:
-            continue
-        nxt = [p for p in alive if _clue_holds(cand, p)]
-        if 1 < len(nxt) < len(alive):
-            clues.append(cand); alive = nxt; seeded_people.add(cand["a"])
-    while len(alive) > 1:
-        best, best_score, best_alive = None, -1.0, None
-        for cand in pool:
-            if cand in clues:
+        # Greedy clue selection until the solver proves a unique solution.
+        rooms = list(rng.choice(ROOM_LAYOUTS))
+        furniture = [{"row": r, "col": c, "icon": FURNITURE[k % len(FURNITURE)][0],
+                      "label": FURNITURE[k % len(FURNITURE)][1]}
+                     for k, (r, c) in enumerate(blocked)]
+        pool = _candidate_clues(solution, rooms, furniture)
+        rng.shuffle(pool)
+        clues, remaining = [], None
+        placements = list(all_placements(blocked))
+        alive = placements
+        # Seed with two room clues so every case is about the rooms, too.
+        room_pool = [c for c in pool if c["type"] in ("in_room", "same_room")]
+        rng.shuffle(room_pool)
+        seeded_people = set()
+        for cand in room_pool:
+            if len(clues) >= 2:
+                break
+            if cand["a"] in seeded_people:
                 continue
             nxt = [p for p in alive if _clue_holds(cand, p)]
-            gain = len(alive) - len(nxt)
-            if gain <= 0:
-                continue
-            same_person = sum(1 for c in clues if c["a"] == cand["a"])
-            score = gain / CLUE_COST[cand["type"]] / (1 + 0.6 * same_person)
-            if score > best_score:
-                best, best_score, best_alive = cand, score, nxt
-        if best is None:  # cannot happen: exact_row/exact_col always split
-            raise RuntimeError("clue pool exhausted before uniqueness")
-        clues.append(best)
-        alive = best_alive
-    assert len(alive) == 1 and [tuple(p) for p in alive[0]] == solution
+            if 1 < len(nxt) < len(alive):
+                clues.append(cand); alive = nxt; seeded_people.add(cand["a"])
+        while len(alive) > 1:
+            best, best_score, best_alive = None, -1.0, None
+            for cand in pool:
+                if cand in clues:
+                    continue
+                nxt = [p for p in alive if _clue_holds(cand, p)]
+                gain = len(alive) - len(nxt)
+                if gain <= 0:
+                    continue
+                same_person = sum(1 for c in clues if c["a"] == cand["a"])
+                score = gain / CLUE_COST[cand["type"]] / (1 + 0.6 * same_person)
+                if score > best_score:
+                    best, best_score, best_alive = cand, score, nxt
+            if best is None:  # cannot happen: exact_row/exact_col always split
+                clues = None; break
+            clues.append(best)
+            alive = best_alive
 
+        if clues is not None and len(alive) == 1:
+            break
+    if clues is not None:
+        for cand in pool:
+            if len(clues) >= 6:
+                break
+            if cand not in clues and cand["type"] in (
+                    "in_room", "beside_furniture", "beside_person", "same_room"):
+                clues.append(cand)
+    if clues is None or len(alive) != 1:
+        raise RuntimeError("could not generate a unique room-clue case")
     exhibit = rng.choice(EXHIBITS)
     return {
         "date": date_str,
@@ -343,9 +412,7 @@ def generate_case(date_str, salt=""):
         "blocked": [list(b) for b in blocked],
         "rooms": rooms,
         "room_defs": [{"name": n, "color": c, "icon": i} for n, c, i in ROOMS],
-        "furniture": [{"row": r, "col": c, "icon": FURNITURE[k % len(FURNITURE)][0],
-                       "label": FURNITURE[k % len(FURNITURE)][1]}
-                      for k, (r, c) in enumerate(blocked)],
+        "furniture": furniture,
         "clues": [_clue_text(c, names) for c in clues],
         "_clue_objs": clues,
         "_solution": solution,
