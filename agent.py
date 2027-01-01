@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Museum Night Patrol - Daily Case Agent
+Museum Night Patrol - Deduction Agent
 ======================================
 A personal agent that lives on a Fly.io Sprite. Every day it:
 
@@ -405,7 +405,7 @@ def action_today(date_str):
         state = load_state()
         if not any(e["msg"].endswith(f"case {date_str} ready")
                    for e in state["log"][-5:]):
-            log_event(state, f"Generated daily case {date_str} "
+            log_event(state, f"Generated case {date_str} "
                              f"({len(case['clues'])} clues, unique solution verified); "
                              f"case {date_str} ready")
             save_state(state)
@@ -492,7 +492,7 @@ def action_status():
     with _lock:
         state = load_state()
     return {
-        "agent": "Museum Night Patrol - Daily Case Agent",
+        "agent": "Museum Night Patrol - Deduction Agent",
         "today": today_str(),
         "streak": compute_streak(state["solved"].keys(),
                                  date.fromisoformat(today_str())),
@@ -518,7 +518,7 @@ def action_status():
 DEMO_HTML = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Museum Night Patrol - Daily Case Agent</title>
+<title>Museum Night Patrol - Deduction Agent</title>
 <style>
 *{box-sizing:border-box} body{margin:0;font-family:Georgia,'Times New Roman',serif;
 background:radial-gradient(120% 60% at 50% 0%,#3a2c18 0%,#171310 55%,#0d0b09 100%);
@@ -598,7 +598,7 @@ padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer;margin-top:10
 <button id="beginBtn" style="background:#f2c14e;color:#241a08;font-weight:bold;font-size:18px;border:none;border-radius:14px;padding:15px 0;width:100%;cursor:pointer;font-family:inherit;margin-top:14px">Begin investigation</button>
 </div></div>
 <div class="stats">
-  <span class="pill">📅 <b id="date">…</b></span>
+  <span class="pill">🗂 <b id="date">Case 1</b></span>
   <span class="pill">🗂 solved <b id="streak">0</b></span>
   <span class="pill">💡 hints <b id="hints">0</b></span>
   <span class="pill">🔌 GitHub connector <b id="conn">…</b></span>
@@ -641,7 +641,7 @@ const sfx={select:()=>tone(660,0,.09,'sine',.05),
 const $=id=>document.getElementById(id);
 async function api(path,opts){const r=await fetch(path,opts);return r.json();}
 function render(){
-  $('date').textContent=C.date; $('title').textContent='Case '+$('briefTitle').dataset.num+': '+C.title; $('hints').textContent=C.hints_used;
+  $('date').textContent='Case '+$('briefTitle').dataset.num; $('title').textContent='Case '+$('briefTitle').dataset.num+': '+C.title; $('hints').textContent=C.hints_used;
   $('streak').textContent=C.streak;
   $('clues').innerHTML=C.clues.map(c=>'<li>'+c+'</li>').join('');
   const blocked=new Set(C.blocked.map(b=>b[0]+','+b[1]));
