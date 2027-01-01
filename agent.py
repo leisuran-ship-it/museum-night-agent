@@ -658,18 +658,18 @@ DEMO_HTML = """<!doctype html>
 <title>Museum Night Patrol - Deduction Agent</title>
 <style>
 *{box-sizing:border-box} body{margin:0;font-family:Georgia,'Times New Roman',serif;
-background:radial-gradient(120% 60% at 50% 0%,#3a2c18 0%,#171310 55%,#0d0b09 100%);
-color:#f3e9d2;min-height:100vh}
+background:radial-gradient(120% 60% at 50% 0%,#fdf6e3 0%,#f7ecd2 55%,#f1e2c4 100%);
+color:#4a3520;min-height:100vh}
 .wrap{max-width:480px;margin:0 auto;padding:18px 16px 40px}
-h1{font-size:26px;margin:6px 0 2px;color:#f2c14e;letter-spacing:.5px}
-.sub{font-size:13px;color:#cbb98f;margin-bottom:12px}
-.card{background:rgba(255,244,214,.06);border:1px solid rgba(242,193,78,.35);
+h1{font-size:26px;margin:6px 0 2px;color:#8a5a12;letter-spacing:.5px}
+.sub{font-size:13px;color:#8a6d4a;margin-bottom:12px}
+.card{background:rgba(255,252,244,.85);border:1px solid #e3cf9f;box-shadow:0 6px 24px rgba(138,90,18,.10);
 border-radius:14px;padding:14px;margin:12px 0}
 .stats{display:flex;gap:8px;flex-wrap:wrap;font-size:13px}
-.pill{border:1px solid rgba(242,193,78,.5);border-radius:999px;padding:4px 10px}
-.pill b{color:#f2c14e}
-#title{font-size:19px;color:#ffe9b0;margin:0 0 6px}
-#story{font-size:14.5px;line-height:1.55;color:#e8dcc0;margin:0}
+.pill{border:1px solid #d9bd7f;background:rgba(255,252,244,.8);border-radius:999px;padding:4px 10px}
+.pill b{color:#8a5a12}
+#title{font-size:19px;color:#8a5a12;margin:0 0 6px}
+#story{font-size:14.5px;line-height:1.55;color:#5d4630;margin:0}
 .board{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:6px 0;border:4px solid #4a3520;border-radius:14px;overflow:hidden}
 .cell{aspect-ratio:1;border-radius:0;border:1px solid #b9a888;
 background:linear-gradient(160deg,rgba(255,233,176,.10),rgba(0,0,0,.25));
@@ -686,25 +686,25 @@ border-radius:999px;white-space:nowrap}
 .cell.hinted{outline:2px solid #f2c14e;outline-offset:-2px}
 .coord{position:absolute;top:3px;left:5px;font-size:9px;color:rgba(74,53,32,.55)}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{border:2px solid;border-radius:999px;padding:6px 11px;background:rgba(0,0,0,.35);
-color:#f3e9d2;font-family:inherit;font-size:14px;cursor:pointer}
+.chip{border:2px solid;border-radius:999px;padding:6px 11px;background:#fffdf6;
+color:#4a3520;font-family:inherit;font-size:14px;cursor:pointer}
 .chip.sel{background:#f2c14e;color:#241a08;font-weight:bold;box-shadow:0 0 0 3px rgba(242,193,78,.45)}
 .chip.placed{opacity:.45}
 ol{margin:6px 0;padding-left:22px;font-size:14.5px;line-height:1.6}
 .btns{display:flex;gap:10px;margin-top:12px}
 button.act{flex:1;padding:13px;border-radius:12px;border:1px solid #f2c14e;
 font-family:inherit;font-size:16px;cursor:pointer}
-#hintBtn{background:transparent;color:#f2c14e}
+#hintBtn{background:#fffdf6;color:#8a5a12}
 #submitBtn{background:#f2c14e;color:#241a08;font-weight:bold}
-#result{font-size:15.5px;line-height:1.5;min-height:22px;margin-top:10px;color:#ffe9b0}
+#result{font-size:15.5px;line-height:1.5;min-height:22px;margin-top:10px;color:#8a5a12}
 #log{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;line-height:1.6;
-color:#b7c9a8;white-space:pre-wrap;word-break:break-word}
-h2{font-size:15px;color:#f2c14e;margin:0 0 8px;letter-spacing:1px;text-transform:uppercase}
-.small{font-size:12px;color:#b7a276;line-height:1.5}
+color:#5d6b4a;white-space:pre-wrap;word-break:break-word}
+h2{font-size:15px;color:#8a5a12;margin:0 0 8px;letter-spacing:1px;text-transform:uppercase}
+.small{font-size:12px;color:#8a6d4a;line-height:1.5}
 @keyframes pop{0%{box-shadow:inset 0 0 0 4px #f2c14e}100%{box-shadow:inset 0 0 0 0 transparent}}
 .cell.pop{animation:pop .28s ease}
 .cell .xmark{font-size:22px;color:#b04a2e;font-weight:bold}
-#markBtn{background:transparent;color:#b7a276;border:1px solid #6b5836;border-radius:999px;
+#markBtn{background:#fffdf6;color:#8a6d4a;border:1px solid #d9bd7f;border-radius:999px;
 padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer;margin-top:10px}
 #markBtn.on{background:#6b5836;color:#ffe9b0;font-weight:bold}
 @keyframes glowPulse{0%,100%{box-shadow:0 18px 60px rgba(0,0,0,.7)}50%{box-shadow:0 18px 80px rgba(242,193,78,.35)}}
@@ -722,20 +722,20 @@ padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer;margin-top:10
 </div>
 <script>document.getElementById('openBtn').onclick=()=>{document.getElementById('cover').remove();window.scrollTo(0,0);};</script>
 
-<div id="brief" style="position:fixed;inset:0;z-index:45;background:#0d0b09;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px">
+<div id="brief" style="position:fixed;inset:0;z-index:45;background:#f7ecd2;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px">
 <div style="width:min(480px,100%)">
-<div style="letter-spacing:3px;color:#b7a276;font-size:12px;text-align:center">✦ CASE BRIEFING ✦</div>
+<div style="letter-spacing:3px;color:#8a6d4a;font-size:12px;text-align:center">✦ CASE BRIEFING ✦</div>
 <h2 id="briefTitle" style="font-size:30px;text-transform:none;letter-spacing:0;text-align:center;margin:10px 0"></h2>
-<p id="briefStory" style="color:#f3e9d2;line-height:1.7;font-size:16px"></p>
-<div style="border:1px solid rgba(242,193,78,.35);border-radius:14px;padding:14px 16px;margin:16px 0;color:#e8dcc0;line-height:1.7;font-size:14.5px">
-<b style="color:#f2c14e">How to play</b><br>
+<p id="briefStory" style="color:#5d4630;line-height:1.7;font-size:16px"></p>
+<div style="border:1px solid #e3cf9f;background:rgba(255,252,244,.85);border-radius:14px;padding:14px 16px;margin:16px 0;color:#5d4630;line-height:1.7;font-size:14.5px">
+<b style="color:#8a5a12">How to play</b><br>
 · Five visitors, one per row and per column.<br>
 · Furniture cells (chair, crate, cabinet…) — nobody stands there.<br>
 · Every witness statement is true. Exactly one solution.<br>· Rooms are colored zones — clues name them.<br>
 · Tap a visitor, then a room. ✕ Mark mode rules rooms out.<br>
 · Hint reveals one visitor. Accuse when all five are placed.
 </div>
-<p id="briefVisitors" style="color:#b7a276;text-align:center;line-height:1.6"></p>
+<p id="briefVisitors" style="color:#8a6d4a;text-align:center;line-height:1.6"></p>
 <button id="beginBtn" style="background:#f2c14e;color:#241a08;font-weight:bold;font-size:18px;border:none;border-radius:14px;padding:15px 0;width:100%;cursor:pointer;font-family:inherit;margin-top:14px">Begin investigation</button>
 </div></div>
 <div id="toast" style="position:fixed;left:50%;top:18%;transform:translate(-50%,-16px);z-index:70;width:min(420px,calc(100vw - 40px));background:#2a1710;border:1.5px solid #e07a4e;color:#ffe3d0;border-radius:14px;padding:16px 18px;font-size:16px;line-height:1.55;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.65);opacity:0;pointer-events:none;transition:all .25s ease"></div>
