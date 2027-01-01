@@ -837,7 +837,8 @@ $('markBtn').onclick=()=>{markMode=!markMode;sfx.select();
   $('result').textContent=markMode?'✕ Mark mode: tap a room to rule it out. Turn it off to place visitors.':'Place mode: tap a visitor, then a room.';};
 $('hintBtn').onclick=async()=>{
   const btn=$('hintBtn');btn.disabled=true;btn.textContent='💡 …';
-  const h=await api('/api/hint',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:curDate})});
+  let h;try{h=await api('/api/hint',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:curDate})});}
+  catch(e){btn.disabled=false;btn.textContent='💡 Hint';toast('⚠ The agent is waking up — tap Hint again in a few seconds.');return;}
   btn.disabled=false;btn.textContent='💡 Hint';
   if(h.error){toast('⚠ '+h.error);return;}
   placement[h.visitor]=[h.row,h.col]; hinted[h.visitor]=true; C.hints_used=h.hints_used;
