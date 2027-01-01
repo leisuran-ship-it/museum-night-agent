@@ -693,7 +693,6 @@ $('hintBtn').onclick=async()=>{
   render(); refreshStatus();
 };
 function showWin(r){
-  const share='🏛️ Museum Night Patrol — solved '+C.date+' with '+C.hints_used+' hint(s). Streak '+r.streak+'. Play: https://museum-agent-caxmo.sprites.app';
   const d=document.createElement('div');
   d.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(10,8,5,.88);display:flex;align-items:center;justify-content:center;padding:20px';
   d.innerHTML='<div id="winCard" style="width:min(440px,100%);background:linear-gradient(170deg,#2a2013,#171310);border:1px solid #f2c14e;border-radius:18px;padding:28px 24px;text-align:center">'
@@ -701,13 +700,11 @@ function showWin(r){
    +'<h2 style="font-size:26px;text-transform:none;letter-spacing:0">Case solved!</h2>'
    +'<p style="color:#f3e9d2;line-height:1.6">The bronze mirror is back in its case.<br>🗂 Case solved · streak <b>'+r.streak+'</b> · 💡 '+C.hints_used+' hint(s) used</p>'
    +'<p style="color:#b7a276;font-size:13px">'+(r.github_sync&&r.github_sync.synced?'✅ Result written to GitHub via the Sprites connector.':'Result recorded by the agent.')+'<br>The next case is waiting in the archive.</p>'
-   +'<button id="copyBtn" style="background:#f2c14e;color:#241a08;font-weight:bold;border:none;border-radius:12px;padding:13px 0;width:100%;font-size:16px;cursor:pointer;font-family:inherit;margin-top:10px">Copy share text</button>'
    +'<button id="nextCase" style="background:transparent;color:#f2c14e;border:1px solid #f2c14e;border-radius:12px;padding:12px 0;width:100%;font-size:16px;cursor:pointer;font-family:inherit;margin-top:8px">Next case →</button>'
    +'<button id="closeWin" style="background:transparent;color:#b7a276;border:1px solid #6b5836;border-radius:12px;padding:11px 0;width:100%;font-size:15px;cursor:pointer;font-family:inherit;margin-top:8px">Back to the floor plan</button></div>';
   document.body.appendChild(d);
   d.querySelector('#closeWin').onclick=()=>d.remove();
-  d.querySelector('#nextCase').onclick=()=>{d.remove();shiftDay(curDate===todayDate?-1:1);};
-  d.querySelector('#copyBtn').onclick=async e=>{try{await navigator.clipboard.writeText(share);e.target.textContent='✅ Copied!';}catch(_){e.target.textContent=share;}};
+  d.querySelector('#nextCase').onclick=()=>{d.remove();shiftDay(curDate===todayDate?-1:1);};e.target.textContent='✅ Copied!';}catch(_){e.target.textContent=share;}};
 }
 $('submitBtn').onclick=async()=>{
   const names=Object.keys(placement);
