@@ -666,11 +666,11 @@ function render(){
     $('result').textContent=selected?('👉 '+selected+' selected — now tap a room on the floor plan.'):'Pick a visitor chip first, then tap a room.';});
 }
 function tap(r,c){
-  if(C.blocked.some(b=>b[0]===r&&b[1]===c)){sfx.error();toast('🗄 That is a display case — nobody can stand there. Pick an empty room.';return;}
+  if(C.blocked.some(b=>b[0]===r&&b[1]===c)){sfx.error();toast('🗄 That is a display case — nobody can stand there. Pick an empty room.');return;}
   if(markMode){const k=r+','+c;marks.has(k)?marks.delete(k):marks.add(k);sfx.mark();render();return;}
   const occupant=Object.keys(placement).find(n=>placement[n][0]===r&&placement[n][1]===c);
   if(occupant&&(!selected||selected===occupant)){delete placement[occupant];render();return;}
-  if(!selected){toast('Pick a visitor chip first, then tap a room.';return;}
+  if(!selected){toast('Pick a visitor chip first, then tap a room.');return;}
   if(occupant)delete placement[occupant];
   placement[selected]=[r,c]; marks.delete(r+','+c); justPlaced=r+','+c; selected=null; sfx.place(); render(); setTimeout(()=>justPlaced=null,320);
 }
@@ -711,19 +711,19 @@ function showWin(r){
 }
 $('submitBtn').onclick=async()=>{
   const names=Object.keys(placement);
-  if(names.length<5){sfx.error();toast('⚠ Place all 5 visitors first — '+names.length+'/5 placed. Tap a visitor chip, then a room.';return;}
+  if(names.length<5){sfx.error();toast('⚠ Place all 5 visitors first — '+names.length+'/5 placed. Tap a visitor chip, then a room.');return;}
   const seenR={},seenC={};let clash=null;
   for(const n of names){const[r,c]=placement[n];
     if(seenR[r])clash=n+' and '+seenR[r]+' share row '+(r+1);
     if(seenC[c])clash=n+' and '+seenC[c]+' share column '+'ABCDE'[c];
     seenR[r]=n;seenC[c]=n;}
-  if(clash){sfx.error();toast('⚠ '+clash+' — one visitor per row and column. Move one of them to an empty row/column.';return;}
+  if(clash){sfx.error();toast('⚠ '+clash+' — one visitor per row and column. Move one of them to an empty row/column.');return;}
   $('result').textContent='🔦 Checking your placement…';
   const r=await api('/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({placement,date:curDate})});
   if(r.error){toast('⚠ '+r.error);return;}
   C.streak=r.streak;
-  if(r.solved){sfx.win();showWin(r);}else sfx.error();
+  if(r.solved){sfx.win();showWin(r);}else{sfx.error();toast('🔦 '+r.correct+'/5 visitors are correctly placed. Keep deducing.');}
   $('result').textContent=r.solved
     ?'🎉 Case solved! Streak '+r.streak+'. '+(r.github_sync
       ?(r.github_sync.synced?'Result written to GitHub via the Sprites connector.'
