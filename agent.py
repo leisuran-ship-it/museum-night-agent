@@ -560,7 +560,7 @@ h2{font-size:15px;color:#f2c14e;margin:0 0 8px;letter-spacing:1px;text-transform
 .small{font-size:12px;color:#b7a276;line-height:1.5}
 </style></head><body><div class="wrap">
 <h1>🏛 Museum Night Patrol</h1>
-<div class="sub">每日一案 · a personal agent on a Fly.io Sprite — one case a day,
+<div class="sub">One case a day · a personal agent on a Fly.io Sprite —
 hints, judging, streak, and results synced to GitHub via a Sprites connector.</div>
 <div class="stats">
   <span class="pill">📅 <b id="date">…</b></span>
