@@ -1,9 +1,9 @@
-# Museum Night Patrol — Daily Case Agent
+# Museum Night Patrol — Deduction Agent
 
 A personal agent that lives on a [Fly.io Sprite](https://docs.fly.io/sprites/quickstart).
-Every day it generates one original museum deduction case, serves a
-mobile-first page to play it, gives hints, judges your placement, tracks
-your solving streak — and, when you crack the case, writes the result into
+It serves a mobile-first deduction game with a linear level
+progression (Tutorial, then Levels 1-5 of rising difficulty), gives
+hints, judges your placement, tracks your progress — and, when you crack the case, writes the result into
 this GitHub repo **through the Sprites connector gateway**, so the Sprite
 never holds a GitHub token.
 
