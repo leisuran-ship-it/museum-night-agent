@@ -685,8 +685,9 @@ $('markBtn').onclick=()=>{markMode=!markMode;sfx.select();
   $('markBtn').textContent=markMode?'✕ Mark mode ON — tap rooms to rule out, tap again to undo':'✕ Mark mode: tap rooms to rule them out';
   $('result').textContent=markMode?'✕ Mark mode: tap a room to rule it out. Turn it off to place visitors.':'Place mode: tap a visitor, then a room.';};
 $('hintBtn').onclick=async()=>{
-  $('result').textContent='💡 Asking the agent…';
+  const btn=$('hintBtn');btn.disabled=true;btn.textContent='💡 …';
   const h=await api('/api/hint',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:curDate})});
+  btn.disabled=false;btn.textContent='💡 Hint';
   if(h.error){toast('⚠ '+h.error);return;}
   placement[h.visitor]=[h.row,h.col]; hinted[h.visitor]=true; C.hints_used=h.hints_used;
   $('result').textContent='💡 The agent whispers: '+h.visitor+' stood at '+'ABCDE'[h.col]+(h.row+1)+'.';
