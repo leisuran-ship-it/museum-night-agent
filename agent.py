@@ -597,6 +597,7 @@ padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer;margin-top:10
 <p id="briefVisitors" style="color:#b7a276;text-align:center;line-height:1.6"></p>
 <button id="beginBtn" style="background:#f2c14e;color:#241a08;font-weight:bold;font-size:18px;border:none;border-radius:14px;padding:15px 0;width:100%;cursor:pointer;font-family:inherit;margin-top:14px">Begin investigation</button>
 </div></div>
+<div id="toast" style="position:fixed;left:50%;top:18%;transform:translate(-50%,-16px);z-index:70;width:min(420px,calc(100vw - 40px));background:#2a1710;border:1.5px solid #e07a4e;color:#ffe3d0;border-radius:14px;padding:16px 18px;font-size:16px;line-height:1.55;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.65);opacity:0;pointer-events:none;transition:all .25s ease"></div>
 <div class="stats">
   <span class="pill">🗂 <b id="date">Case 1</b></span>
   <span class="pill">🗂 solved <b id="streak">0</b></span>
@@ -628,6 +629,11 @@ function tone(f,t0,d,type,g){try{AC=AC||new (window.AudioContext||window.webkitA
   v.gain.setValueAtTime(g||.08,AC.currentTime+t0);
   v.gain.exponentialRampToValueAtTime(.001,AC.currentTime+t0+d);
   o.connect(v);v.connect(AC.destination);o.start(AC.currentTime+t0);o.stop(AC.currentTime+t0+d);}catch(e){}}
+let toastTimer=null;
+function toast(msg){const t=$('toast');t.textContent=msg;
+  t.style.opacity='1';t.style.transform='translate(-50%,0)';
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.style.opacity='0';
+  t.style.transform='translate(-50%,-16px)';},2800);}
 const sfx={select:()=>tone(660,0,.09,'sine',.05),
   place:()=>{tone(523,0,.1,'triangle',.09);tone(784,.06,.14,'triangle',.07);},
   mark:()=>tone(330,0,.07,'square',.03),
@@ -660,11 +666,11 @@ function render(){
     $('result').textContent=selected?('👉 '+selected+' selected — now tap a room on the floor plan.'):'Pick a visitor chip first, then tap a room.';});
 }
 function tap(r,c){
-  if(C.blocked.some(b=>b[0]===r&&b[1]===c)){sfx.error();$('result').textContent='🗄 That is a display case — nobody can stand there. Pick an empty room.';return;}
+  if(C.blocked.some(b=>b[0]===r&&b[1]===c)){sfx.error();toast('🗄 That is a display case — nobody can stand there. Pick an empty room.';return;}
   if(markMode){const k=r+','+c;marks.has(k)?marks.delete(k):marks.add(k);sfx.mark();render();return;}
   const occupant=Object.keys(placement).find(n=>placement[n][0]===r&&placement[n][1]===c);
   if(occupant&&(!selected||selected===occupant)){delete placement[occupant];render();return;}
-  if(!selected){$('result').textContent='Pick a visitor chip first, then tap a room.';return;}
+  if(!selected){toast('Pick a visitor chip first, then tap a room.';return;}
   if(occupant)delete placement[occupant];
   placement[selected]=[r,c]; marks.delete(r+','+c); justPlaced=r+','+c; selected=null; sfx.place(); render(); setTimeout(()=>justPlaced=null,320);
 }
@@ -681,7 +687,7 @@ $('markBtn').onclick=()=>{markMode=!markMode;sfx.select();
 $('hintBtn').onclick=async()=>{
   $('result').textContent='💡 Asking the agent…';
   const h=await api('/api/hint',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:curDate})});
-  if(h.error){$('result').textContent=h.error;return;}
+  if(h.error){toast('⚠ '+h.error);return;}
   placement[h.visitor]=[h.row,h.col]; hinted[h.visitor]=true; C.hints_used=h.hints_used;
   $('result').textContent='💡 The agent whispers: '+h.visitor+' stood at '+'ABCDE'[h.col]+(h.row+1)+'.';
   render(); refreshStatus();
@@ -705,17 +711,17 @@ function showWin(r){
 }
 $('submitBtn').onclick=async()=>{
   const names=Object.keys(placement);
-  if(names.length<5){$('result').textContent='⚠ Place all 5 visitors first — '+names.length+'/5 placed. Tap a visitor chip, then a room.';return;}
+  if(names.length<5){sfx.error();toast('⚠ Place all 5 visitors first — '+names.length+'/5 placed. Tap a visitor chip, then a room.';return;}
   const seenR={},seenC={};let clash=null;
   for(const n of names){const[r,c]=placement[n];
     if(seenR[r])clash=n+' and '+seenR[r]+' share row '+(r+1);
     if(seenC[c])clash=n+' and '+seenC[c]+' share column '+'ABCDE'[c];
     seenR[r]=n;seenC[c]=n;}
-  if(clash){$('result').textContent='⚠ '+clash+' — one visitor per row and column. Move one of them to an empty row/column.';return;}
+  if(clash){sfx.error();toast('⚠ '+clash+' — one visitor per row and column. Move one of them to an empty row/column.';return;}
   $('result').textContent='🔦 Checking your placement…';
   const r=await api('/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({placement,date:curDate})});
-  if(r.error){$('result').textContent='⚠ '+r.error;return;}
+  if(r.error){toast('⚠ '+r.error);return;}
   C.streak=r.streak;
   if(r.solved){sfx.win();showWin(r);}else sfx.error();
   $('result').textContent=r.solved
