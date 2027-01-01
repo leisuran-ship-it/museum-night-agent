@@ -1093,7 +1093,11 @@ class Handler(BaseHTTPRequestHandler):
         qs = parse_qs(u.query)
         try:
             if u.path == "/":
-                body = DEMO_HTML.encode()
+                try:
+                    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "game.html"), "rb") as fh:
+                        body = fh.read()
+                except OSError:
+                    body = DEMO_HTML.encode()
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))
