@@ -758,12 +758,12 @@ stands there. The agent verified this case has exactly one solution.</p></div>
     <button class="act" id="hintBtn">💡 Hint</button>
     <button class="act" id="submitBtn">Accuse / Submit</button>
   </div>
+  <div id="result"></div>
 </div>
 <div class="card"><h2>Agent log</h2><div id="log">…</div></div></div>
 <div class="card">
   <h2>Floor plan — tap a visitor, then a room</h2>
   <div class="board" id="board"></div>
-  <div id="result"></div>
 </div></div>
 </div>
 <script>
