@@ -742,7 +742,7 @@ h2{font-size:15px;color:#8a5a12;margin:0 0 8px;letter-spacing:1px;text-transform
 .cell .xmark{font-size:22px;color:#b04a2e;font-weight:bold}
 #markBtn{background:#fffdf6;color:#8a6d4a;border:1px solid #d9bd7f;border-radius:999px;
 padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer;margin-top:10px}
-#markBtn.on{background:#6b5836;color:#ffe9b0;font-weight:bold}
+#markBtn.on{background:#f2c14e;color:#241a08;font-weight:bold}
 @keyframes glowPulse{0%,100%{box-shadow:0 18px 60px rgba(0,0,0,.7)}50%{box-shadow:0 18px 80px rgba(242,193,78,.35)}}
 #cover img{animation:glowPulse 3.2s ease-in-out infinite}
 @keyframes riseIn{from{opacity:0;transform:translateY(26px) scale(.96)}to{opacity:1;transform:none}}
@@ -774,7 +774,7 @@ padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer;margin-top:10
 <p id="briefVisitors" style="color:#8a6d4a;text-align:center;line-height:1.6"></p>
 <button id="beginBtn" style="background:#f2c14e;color:#241a08;font-weight:bold;font-size:18px;border:none;border-radius:14px;padding:15px 0;width:100%;cursor:pointer;font-family:inherit;margin-top:14px">Begin investigation</button>
 </div></div>
-<div id="toast" style="position:fixed;left:50%;top:18%;transform:translate(-50%,-16px);z-index:70;width:min(420px,calc(100vw - 40px));background:#2a1710;border:1.5px solid #e07a4e;color:#ffe3d0;border-radius:14px;padding:16px 18px;font-size:16px;line-height:1.55;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.65);opacity:0;pointer-events:none;transition:all .25s ease"></div>
+<div id="toast" style="position:fixed;left:50%;top:18%;transform:translate(-50%,-16px);z-index:70;width:min(420px,calc(100vw - 40px));background:#fff3e0;border:1.5px solid #e07a4e;color:#7a3b1e;box-shadow:0 10px 30px rgba(138,90,18,.25);border-radius:14px;padding:16px 18px;font-size:16px;line-height:1.55;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.65);opacity:0;pointer-events:none;transition:all .25s ease"></div>
 <div class="stats">
   <span class="pill">🗂 <b id="date">Case 1</b></span>
   <span class="pill">🗂 solved <b id="streak">0</b></span>
@@ -783,7 +783,7 @@ padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer;margin-top:10
   <span class="pill">⏱ <b id="timer">0:00</b></span>
   <span class="pill">⭐ mistakes <b id="mistakes">0</b>/3</span>
 </div>
-<p id="title" style="color:#f2c14e;font-size:19px;margin:2px 0 10px"></p>
+<p id="title" style="color:#8a5a12;font-size:19px;margin:2px 0 10px"></p>
 <div class="layout"><div><div class="card"><h2>Witness statements (all true)</h2><ol id="clues"></ol>
 <p class="small">One visitor per row and per column. Hatched cells — nobody stands there. The agent verified this case has exactly one solution.</p></div>
 <div class="card"><h2>Visitors — tap one, then a room</h2>
@@ -917,14 +917,14 @@ $('hintBtn').onclick=async()=>{
 };
 function showWin(r){clearInterval(timerInt);
   const d=document.createElement('div');
-  d.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(10,8,5,.88);display:flex;align-items:center;justify-content:center;padding:20px';
-  d.innerHTML='<div id="winCard" style="width:min(440px,100%);background:linear-gradient(170deg,#2a2013,#171310);border:1px solid #f2c14e;border-radius:18px;padding:28px 24px;text-align:center">'
+  d.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(74,53,32,.55);display:flex;align-items:center;justify-content:center;padding:20px';
+  d.innerHTML='<div id="winCard" style="width:min(440px,100%);background:linear-gradient(170deg,#fffdf6,#f7ecd2);border:1px solid #e3cf9f;box-shadow:0 16px 44px rgba(138,90,18,.28);border-radius:18px;padding:28px 24px;text-align:center">'
    +'<div style="font-size:52px">🪞</div>'
    +'<h2 style="font-size:26px;text-transform:none;letter-spacing:0">Case solved!</h2>'
-   +'<p style="color:#f3e9d2;line-height:1.6">'+(r.culprit?r.culprit+' took it — alone with '+C.owner+' when the lights died.':'The exhibit is back in its case.')+'<br>'+('⭐'.repeat(r.stars||0)||'☆')+' · ⏱ '+$('timer').textContent+' · 💡 '+C.hints_used+' hint(s) · mistakes '+r.mistakes+'/3</p>'
-   +'<p style="color:#b7a276;font-size:13px">'+(r.github_sync&&r.github_sync.synced?'✅ Result written to GitHub via the Sprites connector.':'Result recorded by the agent.')+'<br>The next case is waiting in the archive.</p>'
-   +'<button id="nextCase" style="background:transparent;color:#f2c14e;border:1px solid #f2c14e;border-radius:12px;padding:12px 0;width:100%;font-size:16px;cursor:pointer;font-family:inherit;margin-top:8px">Next case →</button>'
-   +'<button id="closeWin" style="background:transparent;color:#b7a276;border:1px solid #6b5836;border-radius:12px;padding:11px 0;width:100%;font-size:15px;cursor:pointer;font-family:inherit;margin-top:8px">Back to the floor plan</button></div>';
+   +'<p style="color:#5d4630;line-height:1.6">'+(r.culprit?r.culprit+' took it — alone with '+C.owner+' when the lights died.':'The exhibit is back in its case.')+'<br>'+('⭐'.repeat(r.stars||0)||'☆')+' · ⏱ '+$('timer').textContent+' · 💡 '+C.hints_used+' hint(s) · mistakes '+r.mistakes+'/3</p>'
+   +'<p style="color:#8a6d4a;font-size:13px">'+(r.github_sync&&r.github_sync.synced?'✅ Result written to GitHub via the Sprites connector.':'Result recorded by the agent.')+'<br>The next case is waiting in the archive.</p>'
+   +'<button id="nextCase" style="background:#f2c14e;color:#241a08;font-weight:bold;border:1px solid #f2c14e;border-radius:12px;padding:12px 0;width:100%;font-size:16px;cursor:pointer;font-family:inherit;margin-top:8px">Next case →</button>'
+   +'<button id="closeWin" style="background:#fffdf6;color:#8a6d4a;border:1px solid #d9bd7f;border-radius:12px;padding:11px 0;width:100%;font-size:15px;cursor:pointer;font-family:inherit;margin-top:8px">Back to the floor plan</button></div>';
   document.body.appendChild(d);
   d.querySelector('#closeWin').onclick=()=>d.remove();
   d.querySelector('#nextCase').onclick=()=>{d.remove();shiftDay(curDate===todayDate?-1:1);};
