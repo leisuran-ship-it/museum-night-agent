@@ -411,7 +411,7 @@ def action_today(date_str):
             save_state(state)
         out = public_case(case)
         out["hints_used"] = len(state["hints"].get(date_str, []))
-        out["hinted"] = {case["visitors"][i]["name"]: list(case["solution"][i])
+        out["hinted"] = {case["visitors"][i]["name"]: list(case["_solution"][i])
                          for i in state["hints"].get(date_str, [])}
         out["solved_today"] = date_str in state["solved"]
         out["streak"] = compute_streak(state["solved"].keys(),
