@@ -814,7 +814,7 @@
   .sticky-actions .btn-primary,.sticky-actions .btn-ghost{width:100%}
   .brief-note{text-align:center;color:var(--muted);font-size:12.5px;margin:2px 0 0;line-height:1.55}
   /* reasoning page: one locked screen, board never scrolls away */
-  #game{height:100dvh;display:flex;flex-direction:column;gap:6px;
+  #game{height:auto;min-height:100dvh;display:flex;flex-direction:column;gap:6px;
     padding:6px 0 calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   #game[hidden]{display:none!important}
   #game .topbar{min-height:42px;flex:0 0 auto}
@@ -922,10 +922,12 @@
 </style>
 <style>
 @media(min-width:900px){
+#game .board-card{min-height:520px;overflow:hidden}
+#game .board-wrap,#game.daily .board-wrap,#game.secret .board-wrap,#game.tutorial .board-wrap{width:min(100%,540px)!important;aspect-ratio:1}
 #game:not([hidden]){display:grid;grid-template-columns:400px 1fr;gap:16px;align-items:start}
 #game>.topbar{grid-column:1/-1}
-#game>#boardWrap{grid-column:2;grid-row:2/span 12;position:sticky;top:14px}
-#game>*:not(.topbar):not(#boardWrap){grid-column:1}
+#game>.board-card{grid-column:2;grid-row:2/span 12;position:sticky;top:14px;min-width:0;width:100%}
+#game>*:not(.topbar):not(.board-card){grid-column:1}
 }
 </style></head>
 <body>
