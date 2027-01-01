@@ -629,6 +629,7 @@ async function refreshStatus(){
   $('log').textContent=s.log.map(e=>e.at.slice(11,19)+'  '+e.msg).join('\\n')||'(quiet night)';
 }
 $('hintBtn').onclick=async()=>{
+  $('result').textContent='💡 Asking the agent…';
   const h=await api('/api/hint',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
   if(h.error){$('result').textContent=h.error;return;}
   placement[h.visitor]=[h.row,h.col]; hinted[h.visitor]=true; C.hints_used=h.hints_used;
@@ -636,6 +637,15 @@ $('hintBtn').onclick=async()=>{
   render(); refreshStatus();
 };
 $('submitBtn').onclick=async()=>{
+  const names=Object.keys(placement);
+  if(names.length<5){$('result').textContent='⚠ Place all 5 visitors first — '+names.length+'/5 placed. Tap a visitor chip, then a room.';return;}
+  const seenR={},seenC={};let clash=null;
+  for(const n of names){const[r,c]=placement[n];
+    if(seenR[r])clash=n+' and '+seenR[r]+' share row '+(r+1);
+    if(seenC[c])clash=n+' and '+seenC[c]+' share column '+'ABCDE'[c];
+    seenR[r]=n;seenC[c]=n;}
+  if(clash){$('result').textContent='⚠ '+clash+' — one visitor per row and column. Move one of them to an empty row/column.';return;}
+  $('result').textContent='🔦 Checking your placement…';
   const r=await api('/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({placement})});
   if(r.error){$('result').textContent='⚠ '+r.error;return;}
