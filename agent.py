@@ -651,7 +651,8 @@ def action_submit(date_str, placement, culprit=None):
                 "culprit_ok": culprit_ok, "mistakes": mistakes, "stars": stars,
                 "culprit": case["_culprit"] if solved else None,
                 "attempts": state["attempts"][date_str],
-                "streak": compute_streak(state["solved"].keys(),
+                "hints_total": sum(state["hints"].values()),
+        "streak": compute_streak(state["solved"].keys(),
                                          date.fromisoformat(today_str())),
                 "github_sync": sync}
 
@@ -784,6 +785,11 @@ padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer;margin-top:10
 <button id="beginBtn" style="background:#f2c14e;color:#241a08;font-weight:bold;font-size:18px;border:none;border-radius:14px;padding:15px 0;width:100%;cursor:pointer;font-family:inherit;margin-top:14px">Begin investigation</button>
 </div></div>
 <div id="toast" style="position:fixed;left:50%;top:18%;transform:translate(-50%,-16px);z-index:70;width:min(420px,calc(100vw - 40px));background:#fff3e0;border:1.5px solid #e07a4e;color:#7a3b1e;box-shadow:0 10px 30px rgba(138,90,18,.25);border-radius:14px;padding:16px 18px;font-size:16px;line-height:1.55;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.65);opacity:0;pointer-events:none;transition:all .25s ease"></div>
+<div id="bottomNav" style="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:60;display:flex;gap:6px;background:#fffdf6;border:1.5px solid #e3cf9f;border-radius:999px;padding:6px;box-shadow:0 10px 30px rgba(138,90,18,.25)">
+<button data-nav="home" style="border:none;background:#f2c14e;border-radius:999px;padding:10px 22px;font-family:inherit;font-weight:bold;cursor:pointer;color:#241a08">🏠 Home</button>
+<button data-nav="cases" style="border:none;background:transparent;border-radius:999px;padding:10px 22px;font-family:inherit;cursor:pointer;color:#5d4630">🗂 Cases</button>
+<button data-nav="my" style="border:none;background:transparent;border-radius:999px;padding:10px 22px;font-family:inherit;cursor:pointer;color:#5d4630">⭐ My</button></div>
+<div id="pageOverlay" style="position:fixed;inset:0;z-index:55;background:radial-gradient(120% 60% at 50% 0%,#fdf6e3,#f1e2c4);display:none;overflow:auto;padding:36px 20px 110px"><div style="width:min(640px,100%);margin:0 auto" id="pageBody"></div></div>
 <div class="stats">
   <span class="pill">🗂 <b id="date">Case 1</b></span>
   <span class="pill" id="archivePill" style="cursor:pointer" title="Case archive">🗂 solved <b id="streak">0</b> / 31 ▸</span>
@@ -911,6 +917,25 @@ $('archivePill').onclick=async()=>{const st=await api('/api/status');
       +'<span>Case '+(i+1)+'</span><span>'+(solved.has(iso)?'✅ solved':unlocked?'🔓 open':'🔒 locked')+'</span></div>';}
   toast('🗂 Case archive — solved '+solved.size+' of 31. Solve a case to unlock the next.');
   $('result').innerHTML='<b>Case archive</b>'+rows;};
+document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=async()=>{
+  document.querySelectorAll('[data-nav]').forEach(x=>x.style.background='transparent');
+  b.style.background='#f2c14e';const page=b.dataset.nav;
+  if(page==='home'){$('pageOverlay').style.display='none';
+    $('cover').style.display='flex';return;}
+  $('cover').style.display='none';$('brief').style.display='none';
+  const st=await api('/api/status');const solved=new Set(st.solved_dates||[]);
+  if(page==='cases'){let rows='';
+    for(let i=0;i<31;i++){const d=new Date(todayDate+'T12:00:00');d.setDate(d.getDate()-i);
+      const iso=d.toISOString().slice(0,10);
+      const unlocked=i===0||solved.has(new Date(d.getTime()+86400000).toISOString().slice(0,10));
+      rows+='<div style="display:flex;justify-content:space-between;background:#fffdf6;border:1px solid #e3cf9f;border-radius:14px;padding:16px 18px;margin:10px 0;color:#4a3520"><b>Case '+(i+1)+'</b><span>'+(solved.has(iso)?'✅ Solved':unlocked?'🔓 Open':'🔒 Locked — solve the previous case')+'</span></div>';}
+    $('pageBody').innerHTML='<h2 style="font-size:30px;text-transform:none;letter-spacing:0">Case Archive</h2><p class="small">31 cases. Solve one to unlock the next.</p>'+rows;}
+  else{$('pageBody').innerHTML='<h2 style="font-size:30px;text-transform:none;letter-spacing:0">My Patrol</h2>'
+    +'<div style="background:#fffdf6;border:1px solid #e3cf9f;border-radius:16px;padding:20px;color:#4a3520;line-height:2">'
+    +'🗂 Cases solved: <b>'+solved.size+' / 31</b><br>💡 Hints used: <b>'+(st.hints_total||0)+'</b><br>'
+    +'🤖 Agent: Museum Night Patrol<br>🔗 GitHub sync: <b>'+(st.connector.configured?'on':'local-only')+'</b></div>'
+    +'<p class="small" style="margin-top:14px">Results are committed to GitHub through a Sprites connector — the Sprite holds no token.</p>';}
+  $('pageOverlay').style.display='block';window.scrollTo(0,0);});
 $('undoBtn').onclick=()=>{if(!history.length){toast('Nothing to undo.');return;}
   placement=JSON.parse(history.pop());sfx.mark();render();};
 $('eraseBtn').onclick=()=>{history.push(JSON.stringify(placement));
