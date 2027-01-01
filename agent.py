@@ -672,7 +672,7 @@ border-radius:14px;padding:14px;margin:12px 0}
 .pill b{color:#8a5a12}
 #title{font-size:19px;color:#8a5a12;margin:0 0 6px}
 #story{font-size:14.5px;line-height:1.55;color:#5d4630;margin:0}
-.board{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:6px 0;border:4px solid #4a3520;border-radius:14px;overflow:hidden}
+.board{user-select:none;-webkit-user-select:none;display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:6px 0;border:4px solid #4a3520;border-radius:14px;overflow:hidden}
 .cell{aspect-ratio:1;border-radius:0;border:1px solid #b9a888;
 background:linear-gradient(160deg,rgba(255,233,176,.10),rgba(0,0,0,.25));
 color:#3a2c1c;font-size:11px;cursor:pointer;padding:2px;position:relative;
@@ -687,7 +687,7 @@ border-radius:999px;white-space:nowrap;max-width:96%;overflow:hidden;text-overfl
 .cell .role{font-size:9.5px;opacity:.85}
 .cell.hinted{outline:2px solid #f2c14e;outline-offset:-2px}
 .coord{position:absolute;top:3px;left:5px;font-size:9px;color:rgba(74,53,32,.55)}
-.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips{user-select:none;-webkit-user-select:none;display:flex;gap:6px;flex-wrap:wrap}
 .chip{border:2px solid;border-radius:999px;padding:6px 11px;background:#fffdf6;
 color:#4a3520;font-family:inherit;font-size:14px;cursor:pointer}
 .chip.sel{background:#f2c14e;color:#241a08;font-weight:bold;box-shadow:0 0 0 3px rgba(242,193,78,.45)}
