@@ -704,7 +704,7 @@ function showWin(r){
    +'<button id="closeWin" style="background:transparent;color:#b7a276;border:1px solid #6b5836;border-radius:12px;padding:11px 0;width:100%;font-size:15px;cursor:pointer;font-family:inherit;margin-top:8px">Back to the floor plan</button></div>';
   document.body.appendChild(d);
   d.querySelector('#closeWin').onclick=()=>d.remove();
-  d.querySelector('#nextCase').onclick=()=>{d.remove();shiftDay(curDate===todayDate?-1:1);};e.target.textContent='✅ Copied!';}catch(_){e.target.textContent=share;}};
+  d.querySelector('#nextCase').onclick=()=>{d.remove();shiftDay(curDate===todayDate?-1:1);};
 }
 $('submitBtn').onclick=async()=>{
   const names=Object.keys(placement);
