@@ -54,11 +54,11 @@ check("salt changes the case",
 # --- judging / hints / streak (core actions) -------------------------------
 names = [v["name"] for v in c1["visitors"]]
 good = {n: list(c1["_solution"][i]) for i, n in enumerate(names)}
-r = agent.action_submit("2027-01-01", good)
+r = agent.action_submit("2027-01-01", good, c1["_culprit"])
 check("correct placement solves", r["solved"] and r["correct"] == 5)
 check("unconfigured connector -> honest local-only",
       r["github_sync"]["mode"] == "local-only" and not r["github_sync"]["synced"])
-r = agent.action_submit("2027-01-01", good)
+r = agent.action_submit("2027-01-01", good, c1["_culprit"])
 check("re-submit flagged already_solved", r["already_solved"])
 
 c3 = agent.generate_case("2027-01-03")
@@ -74,10 +74,11 @@ check("illegal placement rejected",
 
 h1 = agent.action_hint("2027-01-03")
 h2 = agent.action_hint("2027-01-03")
-check("hints reveal true cells, never repeat",
-      h1["visitor"] != h2["visitor"]
-      and [h1["row"], h1["col"]] == list(
-          c3["_solution"][names3.index(h1["visitor"])]))
+h3 = agent.action_hint("2027-01-03")
+check("hint tiers escalate then reveal true cell",
+      h1["tier"] == 1 and h2["tier"] == 2 and h3["tier"] == 3
+      and [h3["row"], h3["col"]] == list(
+          c3["_solution"][names3.index(h3["visitor"])]))
 st = agent.action_status()
 check("status reports local-only + solved date",
       st["connector"]["mode"] == "local-only"
