@@ -61,12 +61,12 @@ COL_LETTERS = ["A", "B", "C", "D", "E"]
 
 # Six museum rooms partition the 5x5 floor; layouts rotate per case.
 ROOMS = [
-    ("Astronomy Corner", "#2c3550", "🔭"),
-    ("Reading Room", "#3d3423", "📚"),
-    ("Archive Vault", "#40301e", "🗄️"),
-    ("Coffee Nook", "#43302a", "☕"),
-    ("Restoration Lab", "#27403a", "🛠️"),
-    ("Sculpture Court", "#3a2c44", "🗿"),
+    ("Astronomy Corner", "#c9d4ee", "🔭"),
+    ("Reading Room", "#f2e3bd", "📚"),
+    ("Archive Vault", "#ecd9b8", "🗄️"),
+    ("Coffee Nook", "#f3d2c2", "☕"),
+    ("Restoration Lab", "#c4e2d4", "🛠️"),
+    ("Sculpture Court", "#ddcdf0", "🗿"),
 ]
 ROOM_LAYOUTS = [
     [0,0,1,1,2, 0,0,1,2,2, 3,3,1,2,4, 3,5,5,4,4, 5,5,5,4,4],
@@ -603,22 +603,21 @@ border-radius:14px;padding:14px;margin:12px 0}
 .pill b{color:#f2c14e}
 #title{font-size:19px;color:#ffe9b0;margin:0 0 6px}
 #story{font-size:14.5px;line-height:1.55;color:#e8dcc0;margin:0}
-.board{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0}
-.cell{aspect-ratio:1;border-radius:10px;border:1px solid rgba(242,193,78,.35);
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:6px 0;border:4px solid #4a3520;border-radius:14px;overflow:hidden}
+.cell{aspect-ratio:1;border-radius:0;border:1px solid #b9a888;
 background:linear-gradient(160deg,rgba(255,233,176,.10),rgba(0,0,0,.25));
-color:#f3e9d2;font-size:11px;cursor:pointer;padding:2px;position:relative;
+color:#3a2c1c;font-size:11px;cursor:pointer;padding:2px;position:relative;
 display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
-.cell.blocked{background:repeating-linear-gradient(45deg,#241c12,#241c12 6px,#2e2415 6px,#2e2415 12px);
-color:#9a855c;cursor:not-allowed}
+.cell.blocked{cursor:not-allowed}
 .cell .who{font-size:15px;font-weight:bold}
 .cell .roomtag{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);
-background:rgba(0,0,0,.55);color:#ffe9b0;font-size:8.5px;padding:1px 6px;
+background:rgba(255,255,255,.92);color:#4a3520;font-size:8.5px;padding:1px 6px;
 border-radius:999px;white-space:nowrap}
 .cell .furn{font-size:22px;line-height:1}
-.cell .furnlabel{font-size:9px;color:#cbb27a}
+.cell .furnlabel{font-size:9px;color:#6b5836}
 .cell .role{font-size:9.5px;opacity:.85}
 .cell.hinted{outline:2px solid #f2c14e;outline-offset:-2px}
-.coord{position:absolute;top:3px;left:5px;font-size:9px;color:#b7a276}
+.coord{position:absolute;top:3px;left:5px;font-size:9px;color:rgba(74,53,32,.55)}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{border:2px solid;border-radius:999px;padding:6px 11px;background:rgba(0,0,0,.35);
 color:#f3e9d2;font-family:inherit;font-size:14px;cursor:pointer}
@@ -635,9 +634,9 @@ font-family:inherit;font-size:16px;cursor:pointer}
 color:#b7c9a8;white-space:pre-wrap;word-break:break-word}
 h2{font-size:15px;color:#f2c14e;margin:0 0 8px;letter-spacing:1px;text-transform:uppercase}
 .small{font-size:12px;color:#b7a276;line-height:1.5}
-@keyframes pop{0%{transform:scale(.82)}55%{transform:scale(1.09)}100%{transform:scale(1)}}
+@keyframes pop{0%{box-shadow:inset 0 0 0 4px #f2c14e}100%{box-shadow:inset 0 0 0 0 transparent}}
 .cell.pop{animation:pop .28s ease}
-.cell .xmark{font-size:20px;color:#8a6d4a;font-weight:bold}
+.cell .xmark{font-size:22px;color:#b04a2e;font-weight:bold}
 #markBtn{background:transparent;color:#b7a276;border:1px solid #6b5836;border-radius:999px;
 padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer;margin-top:10px}
 #markBtn.on{background:#6b5836;color:#ffe9b0;font-weight:bold}
@@ -728,11 +727,11 @@ function render(){
     const v=name?C.visitors.find(x=>x.name===name):null;
     const room=C.rooms?C.rooms[r*5+c]:0, rd=C.room_defs?C.room_defs[room]:{color:'#241c12',name:'',icon:''};
     const same=(rr,cc)=>rr>=0&&rr<5&&cc>=0&&cc<5&&C.rooms&&C.rooms[rr*5+cc]===room;
-    const bw=(same(r-1,c)?1:3)+'px '+(same(r,c+1)?1:3)+'px '+(same(r+1,c)?1:3)+'px '+(same(r,c-1)?1:3)+'px';
+    const bw=(same(r-1,c)?1:3.5)+'px '+(same(r,c+1)?1:3.5)+'px '+(same(r+1,c)?1:3.5)+'px '+(same(r,c-1)?1:3.5)+'px';
     const firstOfRoom=C.rooms&&C.rooms.indexOf(room)===r*5+c;
     const furn=(C.furniture||[]).find(f=>f.row===r&&f.col===c);
     h+='<button class="cell'+(blocked.has(k)?' blocked':'')+(hinted[name]?' hinted':'')+(justPlaced===k?' pop':'')+
-       '" data-r="'+r+'" data-c="'+c+'" style="background:'+rd.color+';border-width:'+bw+';border-color:rgba(20,14,8,.85)"><span class="coord">'+'ABCDE'[c]+(r+1)+'</span>'+
+       '" data-r="'+r+'" data-c="'+c+'" style="background:'+rd.color+';border-width:'+bw+';border-color:#4a3520"><span class="coord">'+'ABCDE'[c]+(r+1)+'</span>'+
        (blocked.has(k)?'<span class="furn">'+(furn?furn.icon:'🗄️')+'</span><span class="furnlabel">'+(furn?furn.label:'case')+'</span>':marks.has(k)&&!v?'<span class="xmark">✕</span>':v?'<span class="who" style="color:'+v.color+'">'+v.name+
        '</span><span class="role">'+v.role+'</span>':'')+
        (firstOfRoom&&!v?'<span class="roomtag">'+rd.icon+' '+rd.name+'</span>':'')+'</button>';
