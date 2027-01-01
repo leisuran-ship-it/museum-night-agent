@@ -55,9 +55,27 @@ from urllib.parse import urlparse, parse_qs
 # --------------------------------------------------------------------------
 
 GRID = 5
-ROW_NAMES = ["North Gallery", "Portrait Hall", "Central Atrium",
-             "Sculpture Court", "South Gallery"]
+ROW_NAMES = ["north wing", "portrait wing", "central wing",
+             "sculpture wing", "south wing"]
 COL_LETTERS = ["A", "B", "C", "D", "E"]
+
+# Six museum rooms partition the 5x5 floor; layouts rotate per case.
+ROOMS = [
+    ("Astronomy Corner", "#2c3550", "🔭"),
+    ("Reading Room", "#3d3423", "📚"),
+    ("Archive Vault", "#40301e", "🗄️"),
+    ("Coffee Nook", "#43302a", "☕"),
+    ("Restoration Lab", "#27403a", "🛠️"),
+    ("Sculpture Court", "#3a2c44", "🗿"),
+]
+ROOM_LAYOUTS = [
+    [0,0,1,1,2, 0,0,1,2,2, 3,3,1,2,4, 3,5,5,4,4, 5,5,5,4,4],
+    [1,1,0,2,2, 1,3,0,0,2, 3,3,0,4,4, 5,3,4,4,2, 5,5,5,4,2],
+    [2,2,1,1,0, 2,3,3,1,0, 4,3,3,0,0, 4,4,5,5,0, 4,5,5,5,1],
+    [0,1,1,2,2, 0,0,1,2,3, 4,0,1,3,3, 4,4,5,5,3, 4,5,5,5,3],
+]
+FURNITURE = [("🪑","chair"),("📦","crate"),("🗄️","cabinet"),
+             ("🪞","mirror stand"),("🏺","vase"),("🕯️","candelabra")]
 
 VISITOR_POOL = [
     ("Ada", "restorer"), ("Bram", "night guard"), ("Cleo", "docent"),
@@ -115,6 +133,14 @@ def _clue_text(clue, names):
         return f"{A} and {B} were in neighboring columns."
     if t == "diagonal":
         return f"{A} and {B} stood diagonally adjacent, corner to corner."
+    if t == "in_room":
+        return f"{A} was in the {ROOMS[v][0]}."
+    if t == "not_room":
+        return f"{A} was not in the {ROOMS[v][0]}."
+    if t == "same_room":
+        return f"{A} and {B} were in the same room."
+    if t == "diff_room":
+        return f"{A} and {B} were in different rooms."
     if t == "far_rows":
         return f"{A} and {B} were at least three rows apart."
     raise ValueError(t)
@@ -138,7 +164,13 @@ def _clue_holds(clue, pos):
         return ca == v
     if t == "wall":
         return [ca == 0, ca == GRID - 1, ra == 0, ra == GRID - 1][v]
+    if t in ("in_room", "not_room"):
+        room = clue["rooms"][ra * GRID + ca]
+        return (room == v) if t == "in_room" else (room != v)
     rb, cb = pos[b]
+    if t in ("same_room", "diff_room"):
+        same = clue["rooms"][ra * GRID + ca] == clue["rooms"][rb * GRID + cb]
+        return same if t == "same_room" else not same
     if t == "north_of":
         return ra < rb
     if t == "west_of":
@@ -149,6 +181,14 @@ def _clue_holds(clue, pos):
         return abs(ca - cb) == 1
     if t == "diagonal":
         return abs(ra - rb) == 1 and abs(ca - cb) == 1
+    if t == "in_room":
+        return f"{A} was in the {ROOMS[v][0]}."
+    if t == "not_room":
+        return f"{A} was not in the {ROOMS[v][0]}."
+    if t == "same_room":
+        return f"{A} and {B} were in the same room."
+    if t == "diff_room":
+        return f"{A} and {B} were in different rooms."
     if t == "far_rows":
         return abs(ra - rb) >= 3
     raise ValueError(t)
@@ -160,10 +200,11 @@ CLUE_COST = {
     "north_of": 0.9, "west_of": 0.9, "adjacent_rows": 1.0,
     "adjacent_cols": 1.0, "far_rows": 1.0, "diagonal": 1.3,
     "wall": 1.5, "exact_row": 2.6, "exact_col": 2.6,
+    "in_room": 1.4, "not_room": 1.2, "same_room": 1.1, "diff_room": 1.1,
 }
 
 
-def _candidate_clues(solution):
+def _candidate_clues(solution, rooms=None):
     """Every clue of our types that is true of the solution."""
     out = []
     for a in range(GRID):
@@ -180,9 +221,19 @@ def _candidate_clues(solution):
         for v, hit in enumerate([ca == 0, ca == GRID - 1, ra == 0, ra == GRID - 1]):
             if hit:
                 out.append({"type": "wall", "a": a, "v": v})
+        if rooms:
+            my = rooms[ra * GRID + ca]
+            out.append({"type": "in_room", "a": a, "v": my, "rooms": rooms})
+            for v in range(len(ROOMS)):
+                if v != my:
+                    out.append({"type": "not_room", "a": a, "v": v, "rooms": rooms})
         for b in range(GRID):
             if a == b:
                 continue
+            if rooms and a < b:
+                same = rooms[ra * GRID + ca] == rooms[solution[b][0] * GRID + solution[b][1]]
+                out.append({"type": "same_room" if same else "diff_room",
+                            "a": a, "b": b, "rooms": rooms})
             rb, cb = solution[b]
             if ra < rb:
                 out.append({"type": "north_of", "a": a, "b": b})
@@ -239,11 +290,24 @@ def generate_case(date_str, salt=""):
     blocked = sorted(free[:5])  # display cases nobody can stand on
 
     # Greedy clue selection until the solver proves a unique solution.
-    pool = _candidate_clues(solution)
+    rooms = list(rng.choice(ROOM_LAYOUTS))
+    pool = _candidate_clues(solution, rooms)
     rng.shuffle(pool)
     clues, remaining = [], None
     placements = list(all_placements(blocked))
     alive = placements
+    # Seed with two room clues so every case is about the rooms, too.
+    room_pool = [c for c in pool if c["type"] in ("in_room", "same_room")]
+    rng.shuffle(room_pool)
+    seeded_people = set()
+    for cand in room_pool:
+        if len(clues) >= 2:
+            break
+        if cand["a"] in seeded_people:
+            continue
+        nxt = [p for p in alive if _clue_holds(cand, p)]
+        if 1 < len(nxt) < len(alive):
+            clues.append(cand); alive = nxt; seeded_people.add(cand["a"])
     while len(alive) > 1:
         best, best_score, best_alive = None, -1.0, None
         for cand in pool:
@@ -277,6 +341,11 @@ def generate_case(date_str, salt=""):
         "visitors": [{"name": n, "role": r, "color": VISITOR_COLORS[i]}
                      for i, (n, r) in enumerate(visitors)],
         "blocked": [list(b) for b in blocked],
+        "rooms": rooms,
+        "room_defs": [{"name": n, "color": c, "icon": i} for n, c, i in ROOMS],
+        "furniture": [{"row": r, "col": c, "icon": FURNITURE[k % len(FURNITURE)][0],
+                       "label": FURNITURE[k % len(FURNITURE)][1]}
+                      for k, (r, c) in enumerate(blocked)],
         "clues": [_clue_text(c, names) for c in clues],
         "_clue_objs": clues,
         "_solution": solution,
@@ -286,7 +355,8 @@ def generate_case(date_str, salt=""):
 def public_case(case):
     """Client-safe view: no solution, no clue internals."""
     return {k: case[k] for k in
-            ("date", "title", "story", "visitors", "blocked", "clues")}
+            ("date", "title", "story", "visitors", "blocked", "clues",
+             "rooms", "room_defs", "furniture")}
 
 
 # --------------------------------------------------------------------------
@@ -541,6 +611,11 @@ display:flex;flex-direction:column;align-items:center;justify-content:center;gap
 .cell.blocked{background:repeating-linear-gradient(45deg,#241c12,#241c12 6px,#2e2415 6px,#2e2415 12px);
 color:#9a855c;cursor:not-allowed}
 .cell .who{font-size:15px;font-weight:bold}
+.cell .roomtag{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);
+background:rgba(0,0,0,.55);color:#ffe9b0;font-size:8.5px;padding:1px 6px;
+border-radius:999px;white-space:nowrap}
+.cell .furn{font-size:22px;line-height:1}
+.cell .furnlabel{font-size:9px;color:#cbb27a}
 .cell .role{font-size:9.5px;opacity:.85}
 .cell.hinted{outline:2px solid #f2c14e;outline-offset:-2px}
 .coord{position:absolute;top:3px;left:5px;font-size:9px;color:#b7a276}
@@ -589,8 +664,8 @@ padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer;margin-top:10
 <div style="border:1px solid rgba(242,193,78,.35);border-radius:14px;padding:14px 16px;margin:16px 0;color:#e8dcc0;line-height:1.7;font-size:14.5px">
 <b style="color:#f2c14e">How to play</b><br>
 · Five visitors, one per row and per column.<br>
-· Hatched cells are display cases — nobody stands there.<br>
-· All eight witness statements are true. Exactly one solution.<br>
+· Furniture cells (chair, crate, cabinet…) — nobody stands there.<br>
+· Every witness statement is true. Exactly one solution.<br>· Rooms are colored zones — clues name them.<br>
 · Tap a visitor, then a room. ✕ Mark mode rules rooms out.<br>
 · Hint reveals one visitor. Accuse when all five are placed.
 </div>
@@ -606,8 +681,8 @@ padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer;margin-top:10
 </div>
 <p id="title" style="color:#f2c14e;font-size:19px;margin:2px 0 10px"></p>
 <div class="card"><h2>Witness statements (all true)</h2><ol id="clues"></ol>
-<p class="small">One visitor per row and per column. Hatched cells are display
-cases — nobody stands there. The agent verified this case has exactly one solution.</p></div>
+<p class="small">One visitor per row and per column. Furniture cells — nobody
+stands there. The agent verified this case has exactly one solution.</p></div>
 <div class="card">
   <h2>Floor plan — tap a visitor, then a room</h2>
   <div class="board" id="board"></div>
@@ -651,10 +726,16 @@ function render(){
   for(let r=0;r<5;r++)for(let c=0;c<5;c++){
     const k=r+','+c, name=at[k];
     const v=name?C.visitors.find(x=>x.name===name):null;
+    const room=C.rooms?C.rooms[r*5+c]:0, rd=C.room_defs?C.room_defs[room]:{color:'#241c12',name:'',icon:''};
+    const same=(rr,cc)=>rr>=0&&rr<5&&cc>=0&&cc<5&&C.rooms&&C.rooms[rr*5+cc]===room;
+    const bw=(same(r-1,c)?1:3)+'px '+(same(r,c+1)?1:3)+'px '+(same(r+1,c)?1:3)+'px '+(same(r,c-1)?1:3)+'px';
+    const firstOfRoom=C.rooms&&C.rooms.indexOf(room)===r*5+c;
+    const furn=(C.furniture||[]).find(f=>f.row===r&&f.col===c);
     h+='<button class="cell'+(blocked.has(k)?' blocked':'')+(hinted[name]?' hinted':'')+(justPlaced===k?' pop':'')+
-       '" data-r="'+r+'" data-c="'+c+'"><span class="coord">'+'ABCDE'[c]+(r+1)+'</span>'+
-       (blocked.has(k)?'🗄 case':marks.has(k)&&!v?'<span class="xmark">✕</span>':v?'<span class="who" style="color:'+v.color+'">'+v.name+
-       '</span><span class="role">'+v.role+'</span>':'')+'</button>';
+       '" data-r="'+r+'" data-c="'+c+'" style="background:'+rd.color+';border-width:'+bw+';border-color:rgba(20,14,8,.85)"><span class="coord">'+'ABCDE'[c]+(r+1)+'</span>'+
+       (blocked.has(k)?'<span class="furn">'+(furn?furn.icon:'🗄️')+'</span><span class="furnlabel">'+(furn?furn.label:'case')+'</span>':marks.has(k)&&!v?'<span class="xmark">✕</span>':v?'<span class="who" style="color:'+v.color+'">'+v.name+
+       '</span><span class="role">'+v.role+'</span>':'')+
+       (firstOfRoom&&!v?'<span class="roomtag">'+rd.icon+' '+rd.name+'</span>':'')+'</button>';
   }
   $('board').innerHTML=h;
   document.querySelectorAll('.cell').forEach(el=>el.onclick=()=>tap(+el.dataset.r,+el.dataset.c));
