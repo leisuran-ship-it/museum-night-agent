@@ -85,7 +85,7 @@ VISITOR_POOL = [
     ("Mira", "jeweler"), ("Noah", "historian"), ("Opal", "singer"),
     ("Piotr", "carpenter"), ("Rosa", "botanist"), ("Silas", "poet"),
 ]
-VISITOR_COLORS = ["#f2c14e", "#7fd1c0", "#e88ca0", "#9db8f2", "#c3a6f2"]
+VISITOR_COLORS = ["#b8860b", "#0f766e", "#be185d", "#1d4ed8", "#7c3aed"]
 
 EXHIBITS = [
     "the Star Sapphire", "a Ming porcelain vase", "the Brass Astrolabe",
