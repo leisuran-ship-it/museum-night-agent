@@ -609,6 +609,9 @@ padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer;margin-top:10
 <button id="nextDay" style="flex:1;background:transparent;color:#f2c14e;border:1px solid #6b5836;border-radius:999px;padding:8px 0;font-family:inherit;cursor:pointer">Next case →</button>
 </div>
 <p id="title" style="color:#f2c14e;font-size:19px;margin:2px 0 10px"></p>
+<div class="card"><h2>Witness statements (all true)</h2><ol id="clues"></ol>
+<p class="small">One visitor per row and per column. Hatched cells are display
+cases — nobody stands there. The agent verified this case has exactly one solution.</p></div>
 <div class="card">
   <h2>Floor plan — tap a visitor, then a room</h2>
   <div class="board" id="board"></div>
@@ -620,9 +623,6 @@ padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer;margin-top:10
   </div>
   <div id="result"></div>
 </div>
-<div class="card"><h2>Witness statements (all true)</h2><ol id="clues"></ol>
-<p class="small">One visitor per row and per column. Hatched cells are display
-cases — nobody stands there. The agent verified this case has exactly one solution.</p></div>
 <div class="card"><h2>Agent log</h2><div id="log">…</div></div>
 </div>
 <script>
