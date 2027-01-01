@@ -656,6 +656,15 @@ def action_submit(date_str, placement, culprit=None):
                 "github_sync": sync}
 
 
+def action_scan(date_str, name, pos):
+    case = generate_case(date_str, SALT)
+    names = [v["name"] for v in case["visitors"]]
+    if name not in names:
+        return {"error": "Unknown visitor."}
+    i = names.index(name)
+    return {"visitor": name, "correct": list(case["_solution"][i]) == list(pos)}
+
+
 def action_status():
     gateway, repo = connector_config()
     with _lock:
@@ -798,6 +807,10 @@ padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer;margin-top:10
     <button class="act" id="eraseBtn">⌫ Erase</button>
     <button class="act" id="checkBtn">✓ Check rows</button>
   </div>
+  <div class="btns">
+    <button class="act" id="scanBtn">🔍 Scanner</button>
+    <button class="act" id="penBtn">✎ Exclusion pen</button>
+  </div>
   <div id="result"></div>
 </div>
 <div class="card"><h2>Agent log</h2><div id="log">…</div></div></div>
@@ -830,7 +843,7 @@ const sfx={select:()=>tone(660,0,.09,'sine',.05),
   win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.13,.35,'triangle',.09))};
 const $=id=>document.getElementById(id);
 async function api(path,opts){const r=await fetch(path,opts);return r.json();}
-function render(){
+function render(){try{localStorage.setItem('museum-agent-save',JSON.stringify({date:curDate,placement,marks:[...marks]}));}catch(e){}
   $('date').textContent='Case '+$('briefTitle').dataset.num; $('title').textContent='Case '+$('briefTitle').dataset.num+': '+C.title; $('hints').textContent=C.hints_used;
   $('streak').textContent=C.streak;
   $('clues').innerHTML=C.clues.map(c=>'<li>'+c+'</li>').join('');
@@ -900,6 +913,20 @@ $('checkBtn').onclick=()=>{const seen={};let bad=null;
     seen['r'+r]=n;seen['c'+c]=n;}
   if(bad){sfx.error();toast('⚠ '+bad+'.');}
   else toast('✓ No row or column conflicts.');};
+$('scanBtn').onclick=async()=>{const n=selected&&placement[selected]?selected:Object.keys(placement)[0];
+  if(!n){toast('Place a visitor first, then scan them.');return;}
+  const r=await api('/api/scan',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({date:curDate,name:n,pos:placement[n]})});
+  toast(r.correct?'🔍 Scanner: '+n+' is standing in the right spot.':'🔍 Scanner: '+n+' is NOT in the right spot.');};
+$('penBtn').onclick=()=>{const n=selected&&placement[selected]?selected:Object.keys(placement)[0];
+  if(!n){toast('Place a visitor first, then use the exclusion pen.');return;}
+  history.push(JSON.stringify(placement));
+  const[r,c]=placement[n];let added=0;
+  for(let i=0;i<5;i++){[[r,i],[i,c]].forEach(([rr,cc])=>{
+    const k=rr+','+cc;
+    if(!Object.values(placement).some(p=>p[0]===rr&&p[1]===cc)
+       &&!C.blocked.some(b=>b[0]===rr&&b[1]===cc)&&!marks.has(k)){marks.add(k);added++;}});}
+  sfx.mark();render();toast('✎ Exclusion pen: ruled out '+added+' cells in '+n+"'s row and column.");};
 $('markBtn').onclick=()=>{markMode=!markMode;sfx.select();
   $('markBtn').className=markMode?'on':'';
   $('markBtn').textContent=markMode?'✕ Mark mode ON — tap rooms to rule out, tap again to undo':'✕ Mark mode: tap rooms to rule them out';
@@ -974,12 +1001,16 @@ async function loadCase(d){
   curDate=d; placement={}; hinted={}; marks=new Set(); selected=null;
   C=await api('/api/today?date='+d);
   for(const n in (C.hinted||{})){placement[n]=C.hinted[n];hinted[n]=true;}
+  try{const sv=JSON.parse(localStorage.getItem('museum-agent-save')||'null');
+    if(sv&&sv.date===d){placement=sv.placement||placement;marks=new Set(sv.marks||[]);}}catch(e){}
   const num=Math.round((new Date(todayDate)-new Date(d))/86400000)+1;
     $('briefTitle').dataset.num=num;
   $('result').textContent=C.solved_today?'✅ This case is already solved.':'';
   $('briefTitle').textContent='Case '+$('briefTitle').dataset.num+': '+C.title;
   $('briefStory').textContent=C.story;
-  $('briefVisitors').textContent='Inside that night: '+C.visitors.map(v=>v.name+' · '+v.role).join('  /  ');
+  $('briefVisitors').innerHTML='<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0">'
+    +C.visitors.map(v=>'<div style="text-align:center;width:96px"><img src="'+avatarOf(v.name)+'" style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid '+v.color+'"><div style="font-weight:bold;color:#4a3520">'+v.name+(v.name===C.owner?' 👑':'')+'</div><div style="font-size:12px">'+v.role+'</div></div>').join('')+'</div>'
+    +(C.owner?'<div>👑 '+C.owner+' owns the exhibit — the thief was alone in a room with them.</div>':'');
   $('brief').style.display='flex';
   render(); refreshStatus();
 }
@@ -1047,6 +1078,8 @@ class Handler(BaseHTTPRequestHandler):
             d = self._date_param(qs, body)
             if u.path == "/api/hint":
                 self._json(action_hint(d))
+            elif u.path == "/api/scan":
+                self._json(action_scan(d, body.get("name"), body.get("pos") or []))
             elif u.path == "/api/submit":
                 self._json(action_submit(d, body.get("placement") or {}, body.get("culprit")))
             else:
