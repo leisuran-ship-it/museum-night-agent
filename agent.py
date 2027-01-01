@@ -852,7 +852,7 @@ function render(){
     const furn=(C.furniture||[]).find(f=>f.row===r&&f.col===c);
     h+='<button class="cell'+(blocked.has(k)?' blocked':'')+(hinted[name]?' hinted':'')+(hl.has(k)?' hinted':'')+(justPlaced===k?' pop':'')+
        '" data-r="'+r+'" data-c="'+c+'" style="background:'+rd.color+';border-width:'+bw+';border-color:#4a3520">'+
-       (blocked.has(k)?'<img src="'+(ICONS[furn?furn.label:'case']||ICONS.case)+'" style="width:56px;height:56px;object-fit:contain">'<span class="furnlabel">'+(furn?furn.label:'case')+'</span>':marks.has(k)&&!v?'<span class="xmark">✕</span>':v?'<img src="'+avatarOf(v.name)+'" style="width:52px;height:52px;object-fit:cover;border-radius:50%;border:2px solid '+v.color+'"><span class="who" style="color:'+v.color+'">'+v.name+'</span>':'')+
+       (blocked.has(k)?'<img src="'+(ICONS[furn?furn.label:'case']||ICONS.case)+'" style="width:56px;height:56px;object-fit:contain">+'<span class="furnlabel">'+(furn?furn.label:'case')+'</span>':marks.has(k)&&!v?'<span class="xmark">✕</span>':v?'<img src="'+avatarOf(v.name)+'" style="width:52px;height:52px;object-fit:cover;border-radius:50%;border:2px solid '+v.color+'"><span class="who" style="color:'+v.color+'">'+v.name+'</span>':'')+
        (!blocked.has(k)&&!v&&(r*5+c)%7===3?'<img src="'+ICONS.chair+'" style="width:48px;height:48px;object-fit:contain;opacity:.9">'<span class="furnlabel">chair</span>':'')+
        (firstOfRoom&&!v?'<span class="roomtag">'+rd.icon+' '+rd.name.replace(' Corner','').replace(' Room','').replace(' Vault','').replace(' Nook','').replace(' Lab','').replace(' Court','')+'</span>':'')+'</button>';
   }
