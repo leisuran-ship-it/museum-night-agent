@@ -910,11 +910,12 @@ $('hintBtn').onclick=async()=>{
   if(h.tier<3){selected=h.visitor;
     $('result').textContent='💡 Hint '+h.tier+'/3: '+h.message+' (tap Hint again for more)';
     render(); refreshStatus(); return;}
+  history.push(JSON.stringify(placement));
   placement[h.visitor]=[h.row,h.col]; hinted[h.visitor]=true; C.hints_used=h.hints_used;
   $('result').textContent='💡 Hint 3/3: '+h.visitor+' stood in the '+(C.room_defs?C.room_defs[C.rooms[h.row*5+h.col]].name:'museum')+' — placed for you.';
   render(); refreshStatus();
 };
-function showWin(r){
+function showWin(r){clearInterval(timerInt);
   const d=document.createElement('div');
   d.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(10,8,5,.88);display:flex;align-items:center;justify-content:center;padding:20px';
   d.innerHTML='<div id="winCard" style="width:min(440px,100%);background:linear-gradient(170deg,#2a2013,#171310);border:1px solid #f2c14e;border-radius:18px;padding:28px 24px;text-align:center">'
