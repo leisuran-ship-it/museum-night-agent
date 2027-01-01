@@ -921,10 +921,10 @@
   }
 </style>
 <style>
-@media(min-width:900px){
-#game .board-card{min-height:520px;overflow:hidden}
-#game .board-wrap,#game.daily .board-wrap,#game.secret .board-wrap,#game.tutorial .board-wrap{width:min(100%,540px)!important;aspect-ratio:1}
-#game:not([hidden]){display:grid;grid-template-columns:400px 1fr;gap:16px;align-items:start}
+@media(min-width:900px){#propBar,#propsWrap{flex-wrap:wrap!important;max-width:430px} #game>*{min-width:0;max-width:100%} 
+#game .board-card{min-height:480px;overflow:hidden;margin-top:54px}
+#game .board-wrap,#game.daily .board-wrap,#game.secret .board-wrap,#game.tutorial .board-wrap{width:min(100%,480px)!important;aspect-ratio:1}
+#game:not([hidden]){display:grid;grid-template-columns:430px minmax(0,1fr);gap:16px;align-items:start}
 #game>.topbar{grid-column:1/-1}
 #game>.board-card{grid-column:2;grid-row:2/span 12;position:sticky;top:14px;min-width:0;width:100%}
 #game>*:not(.topbar):not(.board-card){grid-column:1}
