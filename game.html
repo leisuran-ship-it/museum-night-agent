@@ -920,7 +920,14 @@
     *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   }
 </style>
-</head>
+<style>
+@media(min-width:900px){
+#game:not([hidden]){display:grid;grid-template-columns:400px 1fr;gap:16px;align-items:start}
+#game>.topbar{grid-column:1/-1}
+#game>#boardWrap{grid-column:2;grid-row:2/span 12;position:sticky;top:14px}
+#game>*:not(.topbar):not(#boardWrap){grid-column:1}
+}
+</style></head>
 <body>
 <div class="stars-bg" id="starsBg" aria-hidden="true"></div>
 <main class="phone">
@@ -2017,8 +2024,8 @@ function showClue(id){
   $("hintDots").hidden = true;
   $("clueFace").innerHTML = avatarSVG(p);
   $("clueFace").style.borderColor = p.color;
-  $("clueName").textContent = p.name + "（" + p.role + ") says: ";
-  $("clueText").textContent = "「" + p.clue + "」";
+  $("clueName").textContent = p.name + " (" + p.role + ") says: ";
+  $("clueText").textContent = "“" + p.clue + "”";
   $("speakBtn").style.visibility = "visible";
 }
 function updateAccuseBtn(){
@@ -2407,7 +2414,7 @@ function setCase(caseId){
     ? "Archive Room Secret Case · " + challengeCode() + " · Expert" + (state && state.isPractice ? " · Practice" : "")
     : cs.sub;
   $("briefText").innerHTML = cs.brief;
-  /* 「How to play」 is the general rule， does not change with Cases， to avoid  and HometodayDay case mismatch */
+  /* “How to play” is the general rule， does not change with Cases， to avoid  and HometodayDay case mismatch */
   $("accuseTitle").textContent = cs.accuseTitle;
   $("accuseSub").textContent = cs.accuseSub;
   buildClueList();
@@ -2417,7 +2424,7 @@ function buildClueList(){
   PERSONS.forEach(function(p){
     var b = document.createElement("button");
     b.type="button"; b.className="clue-row";
-    b.innerHTML = '<span class="cface">'+avatarSVG(p)+'</span><span><b>'+p.name+'（'+p.role+'）</b><p>「'+p.clue+'」</p></span>';
+    b.innerHTML = '<span class="cface">'+avatarSVG(p)+'</span><span><b>'+p.name+' ('+p.role+')</b><p>“'+p.clue+'”</p></span>';
     b.addEventListener("click", function(){
       closeOverlay("cluesOverlay");
       selectPerson(p.id, true);
@@ -2601,7 +2608,7 @@ function challengeCode(){
 }
 function todayShort(){
   var d = new Date();
-  return (d.getMonth()+1) + "month" + d.getDate() + "Day";
+  return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()] + " " + d.getDate();
 }
 function todayLabel(){
   var d = new Date();
@@ -2620,7 +2627,7 @@ var TUTORIAL_GUIDE_TEXT = {
     place:"Xiaozhou says he is <b>Sitting on a chair</b>. Tap the glowing chair square to place him."},
   ali:{select:"Next, tap the “<b>Ali</b>” character card to see the clue.",
     place:"Ali is in the <b>Coffee Corner</b>, and cannot share a row or column with Xiaozhou, so only this glowing square is left. Tap it!"},
-  mia:{select:"Tap the “<b>Mia</b>」person card to see the clue。",
+  mia:{select:"Tap the “<b>Mia</b>”person card to see the clue。",
     place:"Mia is in the <b>same row as the potted plant</b> and <b>right against the right wall</b> — the glowing square is her spot."},
   shen:{select:"Finally, tap curator “<b>Mr. Shen</b>”’s person card.",
     place:"Mr. Shen is in the <b>Gift Shop</b>, and the only spot left is the glowing square. Place him and everyone is set."}
@@ -2772,7 +2779,7 @@ function renderSignin(){
     if(!signinMeta.doubled){
       var dbl = document.createElement("button");
       dbl.type = "button"; dbl.className = "btn-ad"; dbl.id = "signinDoubleBtn";
-      dbl.innerHTML = adBtnHTML("Free: double your check-in reward (get another " + r.name + "）");
+      dbl.innerHTML = adBtnHTML("Free: double your check-in reward (get another " + r.name + ")");
       dbl.addEventListener("click", function(){
         startAd("Check-in reward doubled — get another " + r.name, function(){
           signinMeta.doubled = true;
@@ -3003,7 +3010,7 @@ function giveHint(){
     }
     $("clueFace").innerHTML = avatarSVG(p);
     $("clueFace").style.borderColor = p.color;
-    $("clueName").textContent = "Hint · No. " + state.hintLevel + " level (about " + p.name + "）";
+    $("clueName").textContent = "Hint · No. " + state.hintLevel + " level (about " + p.name + ")";
     $("clueText").textContent = text;
   }
   for(var d=0;d<3;d++) dots.children[d].className = d < state.hintLevel ? "on" : "";
@@ -3190,7 +3197,7 @@ $("doubleBtn").addEventListener("click", function(){
     btn.disabled = true;
     btn.textContent = "Doubled · +" + amt + " Clue Coins received";
     $("rewardSub").textContent = "Earned this game: " + (amt*2) + " Clue Coins · Current Clue Coins: " + wallet.coins + " coins";
-    toast("Double Starlight received: Clue Coins +" + amt + "(you now have " + wallet.coins + "）");
+    toast("Double Starlight received: Clue Coins +" + amt + "(you now have " + wallet.coins + ")");
     sndWin(); renderAll();
     spawnStarDust($("rewardBox"), 22);
     spawnCoinFly($("doubleBtn"), $("coinCount"), 7);
@@ -3632,7 +3639,7 @@ function winGame(){
     + " · Current Clue Coins: " + wallet.coins + " coins";
   var db = $("doubleBtn");
   db.disabled = false;
-  db.innerHTML = adBtnHTML("Free: double your Clue Coins (get another +" + state.rewardAmount + "）");
+  db.innerHTML = adBtnHTML("Free: double your Clue Coins (get another +" + state.rewardAmount + ")");
   renderWallet(); renderProps(); renderDailyCover();
   setTimeout(function(){
     openOverlay("resultOverlay");
@@ -3678,7 +3685,7 @@ function showStoredResult(caseId){
   fillResultUI({stars:fr.stars, elapsed:fr.elapsed, hintsUsed:fr.hintsUsed,
     wrongAccuse:fr.wrongAccuse, zero:fr.zero, beat:fr.beat, failScore:!!fr.failScore,
     streak:fr.streak || 0, practice:false});
-  $("rewardTitle").innerHTML = "First-solve reward <b>+" + fr.rewardAmount + " Clue Coins</b>（ credited）";
+  $("rewardTitle").innerHTML = "First-solve reward <b>+" + fr.rewardAmount + " Clue Coins</b> ( credited)";
   $("rewardSub").textContent = (caseId === "secret" ? "Your first Secret Case score has been saved separately" : "Today’s first result has been saved")
     + " · Practice replays don’t overwrite · Current Clue Coins ' + wallet.coins + ' coins";
   var db = $("doubleBtn");
@@ -3687,7 +3694,7 @@ function showStoredResult(caseId){
     db.textContent = "Doubled · +" + fr.rewardAmount + " Clue Coins credited";
   } else {
     db.disabled = false;
-    db.innerHTML = adBtnHTML("Free: double your Clue Coins (get another +" + fr.rewardAmount + "）");
+    db.innerHTML = adBtnHTML("Free: double your Clue Coins (get another +" + fr.rewardAmount + ")");
   }
   renderWallet();
   openOverlay("resultOverlay");
@@ -4024,7 +4031,7 @@ function renderPagedMeta(){
   setStatusPill("caseStatusDaily", "daily");
   setStatusPill("caseStatusSecret", "secret");
   var hs = $("homeStreakEntry");
-  if(hs) hs.textContent = "Current ' + dailyMeta.streak + ' days";
+  if(hs) hs.textContent = "Current " + dailyMeta.streak + " days";
   var hsi = $("homeSigninEntry");
   if(hsi) hsi.textContent = signinMeta.claimed
     ? (signinMeta.doubled ? "Checked in · Doubled" : "Checked in · Can be doubled")
@@ -4100,7 +4107,7 @@ function openBrief(caseId, practice, from){
     : caseId === "secret" ? info.meta + " · No. " + challengeCode()
     : info.meta;
   $("briefStory").textContent = info.story;
-  $("briefOwner").innerHTML = "Owner: <b>" + owner.name + "（" + owner.role + ")</b> · Missing item: <b>"
+  $("briefOwner").innerHTML = "Owner: <b>" + owner.name + " (" + owner.role + ")</b> · Missing item: <b>"
     + cs.itemName + "</b><br>The person who took the ' + cs.itemShort + ' was alone in the same room as ' + owner.name + '.";
   $("briefPersons").innerHTML = cs.persons.map(function(p){
     return '<div class="brief-person">'
