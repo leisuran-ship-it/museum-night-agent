@@ -87,7 +87,7 @@ def _clue_text(clue, names):
     A = names[a]
     B = names[b] if b is not None else ""
     if t == "row_band":
-        band = {0: "the north end (rows 1-2)", 1: "the Central Atrium row",
+        band = {0: "the north end (rows 1-2)", 1: "the Central Atrium row (row 3)",
                 2: "the south end (rows 4-5)"}[v]
         return f"{A} was at {band}."
     if t == "col_band":
