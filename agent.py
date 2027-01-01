@@ -677,9 +677,9 @@ color:#3a2c1c;font-size:11px;cursor:pointer;padding:2px;position:relative;
 display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 .cell.blocked{cursor:not-allowed}
 .cell .who{font-size:15px;font-weight:bold}
-.cell .roomtag{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);
-background:rgba(255,255,255,.92);color:#4a3520;font-size:8.5px;padding:1px 6px;
-border-radius:999px;white-space:nowrap}
+.cell .roomtag{position:absolute;bottom:3px;left:2px;
+background:rgba(255,255,255,.92);color:#4a3520;font-size:8px;padding:1px 5px;
+border-radius:999px;white-space:nowrap;max-width:96%;overflow:hidden;text-overflow:ellipsis;z-index:2}
 .cell .furn{font-size:22px;line-height:1}
 .cell .furnlabel{font-size:9px;color:#6b5836}
 .cell .role{font-size:9.5px;opacity:.85}
@@ -801,7 +801,7 @@ function render(){
        '" data-r="'+r+'" data-c="'+c+'" style="background:'+rd.color+';border-width:'+bw+';border-color:#4a3520">'+
        (blocked.has(k)?'<span class="furn">'+(furn?furn.icon:'🗄️')+'</span><span class="furnlabel">'+(furn?furn.label:'case')+'</span>':marks.has(k)&&!v?'<span class="xmark">✕</span>':v?'<span class="who" style="color:'+v.color+'">'+v.name+
        '</span><span class="role">'+v.role+'</span>':'')+
-       (firstOfRoom&&!v?'<span class="roomtag">'+rd.icon+' '+rd.name+'</span>':'')+'</button>';
+       (firstOfRoom&&!v?'<span class="roomtag">'+rd.icon+' '+rd.name.replace(' Corner','').replace(' Room','').replace(' Vault','').replace(' Nook','').replace(' Lab','').replace(' Court','')+'</span>':'')+'</button>';
   }
   $('board').innerHTML=h;
   document.querySelectorAll('.cell').forEach(el=>el.onclick=()=>tap(+el.dataset.r,+el.dataset.c));
