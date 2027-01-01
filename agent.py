@@ -581,6 +581,22 @@ padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer;margin-top:10
 </div>
 <script>document.getElementById('openBtn').onclick=()=>{document.getElementById('cover').remove();window.scrollTo(0,0);};</script>
 
+<div id="brief" style="position:fixed;inset:0;z-index:45;background:#0d0b09;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px">
+<div style="width:min(480px,100%)">
+<div style="letter-spacing:3px;color:#b7a276;font-size:12px;text-align:center">✦ CASE BRIEFING ✦</div>
+<h2 id="briefTitle" style="font-size:30px;text-transform:none;letter-spacing:0;text-align:center;margin:10px 0"></h2>
+<p id="briefStory" style="color:#f3e9d2;line-height:1.7;font-size:16px"></p>
+<div style="border:1px solid rgba(242,193,78,.35);border-radius:14px;padding:14px 16px;margin:16px 0;color:#e8dcc0;line-height:1.7;font-size:14.5px">
+<b style="color:#f2c14e">How to play</b><br>
+· Five visitors, one per row and per column.<br>
+· Hatched cells are display cases — nobody stands there.<br>
+· All eight witness statements are true. Exactly one solution.<br>
+· Tap a visitor, then a room. ✕ Mark mode rules rooms out.<br>
+· Hint reveals one visitor. Accuse when all five are placed.
+</div>
+<p id="briefVisitors" style="color:#b7a276;text-align:center;line-height:1.6"></p>
+<button id="beginBtn" style="background:#f2c14e;color:#241a08;font-weight:bold;font-size:18px;border:none;border-radius:14px;padding:15px 0;width:100%;cursor:pointer;font-family:inherit;margin-top:14px">Begin investigation</button>
+</div></div>
 <div class="stats">
   <span class="pill">📅 <b id="date">…</b></span>
   <span class="pill">🔥 streak <b id="streak">0</b></span>
@@ -686,9 +702,11 @@ function showWin(r){
    +'<p style="color:#f3e9d2;line-height:1.6">The bronze mirror is back in its case.<br>🔥 Streak <b>'+r.streak+'</b> day(s) · 💡 '+C.hints_used+' hint(s) used</p>'
    +'<p style="color:#b7a276;font-size:13px">'+(r.github_sync&&r.github_sync.synced?'✅ Result written to GitHub via the Sprites connector.':'Result recorded by the agent.')+'<br>A new case arrives tomorrow night.</p>'
    +'<button id="copyBtn" style="background:#f2c14e;color:#241a08;font-weight:bold;border:none;border-radius:12px;padding:13px 0;width:100%;font-size:16px;cursor:pointer;font-family:inherit;margin-top:10px">Copy share text</button>'
+   +'<button id="nextCase" style="background:transparent;color:#f2c14e;border:1px solid #f2c14e;border-radius:12px;padding:12px 0;width:100%;font-size:16px;cursor:pointer;font-family:inherit;margin-top:8px">Next case →</button>'
    +'<button id="closeWin" style="background:transparent;color:#b7a276;border:1px solid #6b5836;border-radius:12px;padding:11px 0;width:100%;font-size:15px;cursor:pointer;font-family:inherit;margin-top:8px">Back to the floor plan</button></div>';
   document.body.appendChild(d);
   d.querySelector('#closeWin').onclick=()=>d.remove();
+  d.querySelector('#nextCase').onclick=()=>{d.remove();shiftDay(curDate===todayDate?-1:1);};
   d.querySelector('#copyBtn').onclick=async e=>{try{await navigator.clipboard.writeText(share);e.target.textContent='✅ Copied!';}catch(_){e.target.textContent=share;}};
 }
 $('submitBtn').onclick=async()=>{
@@ -720,6 +738,10 @@ async function loadCase(d){
   for(const n in (C.hinted||{})){placement[n]=C.hinted[n];hinted[n]=true;}
   $('caseKind').textContent=(d===todayDate)?"Tonight's case":'Archive · '+d;
   $('result').textContent=C.solved_today?'✅ This case is already solved.':'';
+  $('briefTitle').textContent=C.title;
+  $('briefStory').textContent=C.story;
+  $('briefVisitors').textContent='Inside that night: '+C.visitors.map(v=>v.name+' · '+v.role).join('  /  ');
+  $('brief').style.display='flex';
   render(); refreshStatus();
 }
 function shiftDay(n){const d=new Date(curDate+'T12:00:00');d.setDate(d.getDate()+n);
@@ -728,6 +750,7 @@ function shiftDay(n){const d=new Date(curDate+'T12:00:00');d.setDate(d.getDate()
   if(iso>todayDate){$('result').textContent="🌙 Tomorrow's case is not written yet. Come back tonight.";return;}
   if(iso<floor.toISOString().slice(0,10)){$('result').textContent='🗄 The archive opens 30 nights back.';return;}
   sfx.select(); loadCase(iso);}
+$('beginBtn').onclick=()=>{sfx.select();$('brief').style.display='none';window.scrollTo(0,0);};
 $('prevDay').onclick=()=>shiftDay(-1);
 $('nextDay').onclick=()=>shiftDay(1);
 (async()=>{const st=await api('/api/status');todayDate=st.today;await loadCase(todayDate);})();
