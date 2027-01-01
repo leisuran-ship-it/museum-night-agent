@@ -411,6 +411,8 @@ def action_today(date_str):
             save_state(state)
         out = public_case(case)
         out["hints_used"] = len(state["hints"].get(date_str, []))
+        out["hinted"] = {case["visitors"][i]["name"]: list(case["solution"][i])
+                         for i in state["hints"].get(date_str, [])}
         out["solved_today"] = date_str in state["solved"]
         out["streak"] = compute_streak(state["solved"].keys(),
                                        date.fromisoformat(today_str()))
@@ -668,7 +670,7 @@ $('submitBtn').onclick=async()=>{
     :'🔦 '+r.correct+'/5 visitors are correctly placed. Keep deducing.';
   render(); refreshStatus();
 };
-(async()=>{C=await api('/api/today');render();refreshStatus();
+(async()=>{C=await api('/api/today');for(const n in (C.hinted||{})){placement[n]=C.hinted[n];hinted[n]=true;}render();refreshStatus();
   if(C.solved_today)$('result').textContent='✅ Tonight\\'s case is already solved. Come back tomorrow.';})();
 </script></body></html>
 """
