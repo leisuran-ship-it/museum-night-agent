@@ -545,7 +545,7 @@ color:#9a855c;cursor:not-allowed}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{border:2px solid;border-radius:999px;padding:6px 11px;background:rgba(0,0,0,.35);
 color:#f3e9d2;font-family:inherit;font-size:14px;cursor:pointer}
-.chip.sel{background:rgba(242,193,78,.25)}
+.chip.sel{background:#f2c14e;color:#241a08;font-weight:bold;box-shadow:0 0 0 3px rgba(242,193,78,.45)}
 .chip.placed{opacity:.45}
 ol{margin:6px 0;padding-left:22px;font-size:14.5px;line-height:1.6}
 .btns{display:flex;gap:10px;margin-top:12px}
@@ -610,10 +610,11 @@ function render(){
     '<button class="chip'+(selected===v.name?' sel':'')+(placement[v.name]?' placed':'')+
     '" style="border-color:'+v.color+'" data-n="'+v.name+'">'+v.name+' · '+v.role+'</button>').join('');
   document.querySelectorAll('.chip').forEach(el=>el.onclick=()=>{
-    selected=(selected===el.dataset.n?null:el.dataset.n); render();});
+    selected=(selected===el.dataset.n?null:el.dataset.n); render();
+    $('result').textContent=selected?('👉 '+selected+' selected — now tap a room on the floor plan.'):'Pick a visitor chip first, then tap a room.';});
 }
 function tap(r,c){
-  if(C.blocked.some(b=>b[0]===r&&b[1]===c))return;
+  if(C.blocked.some(b=>b[0]===r&&b[1]===c)){$('result').textContent='🗄 That is a display case — nobody can stand there. Pick an empty room.';return;}
   const occupant=Object.keys(placement).find(n=>placement[n][0]===r&&placement[n][1]===c);
   if(occupant&&(!selected||selected===occupant)){delete placement[occupant];render();return;}
   if(!selected){$('result').textContent='Pick a visitor chip first, then tap a room.';return;}
