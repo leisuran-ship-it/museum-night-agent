@@ -849,6 +849,12 @@ const sfx={select:()=>tone(660,0,.09,'sine',.05),
   win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.13,.35,'triangle',.09))};
 const $=id=>document.getElementById(id);
 async function api(path,opts){const r=await fetch(path,opts);return r.json();}
+function spawnStarDust(x,y){for(let i=0;i<14;i++){const d=document.createElement('div');
+  d.textContent='✦';d.style.cssText='position:fixed;z-index:80;pointer-events:none;color:#f2c14e;font-size:'+(10+Math.random()*12)+'px;left:'+x+'px;top:'+y+'px;transition:all .7s ease-out';
+  document.body.appendChild(d);
+  requestAnimationFrame(()=>{d.style.transform='translate('+((Math.random()-.5)*130)+'px,'+((Math.random()-.7)*130)+'px) rotate('+(Math.random()*180)+'deg)';d.style.opacity='0';});
+  setTimeout(()=>d.remove(),750);}}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.cell'))spawnStarDust(e.clientX,e.clientY);});
 function render(){try{localStorage.setItem('museum-agent-save',JSON.stringify({date:curDate,placement,marks:[...marks]}));}catch(e){}
   $('date').textContent='Case '+$('briefTitle').dataset.num; $('title').textContent='Case '+$('briefTitle').dataset.num+': '+C.title; $('hints').textContent=C.hints_used;
   $('streak').textContent=C.streak;
