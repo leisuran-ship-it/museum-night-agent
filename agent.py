@@ -751,16 +751,18 @@ padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer;margin-top:10
 <div class="layout"><div><div class="card"><h2>Witness statements (all true)</h2><ol id="clues"></ol>
 <p class="small">One visitor per row and per column. Furniture cells — nobody
 stands there. The agent verified this case has exactly one solution.</p></div>
-<div class="card"><h2>Agent log</h2><div id="log">…</div></div></div>
-<div class="card">
-  <h2>Floor plan — tap a visitor, then a room</h2>
-  <div class="board" id="board"></div>
+<div class="card"><h2>Visitors — tap one, then a room</h2>
   <div class="chips" id="chips"></div>
   <button id="markBtn">✕ Mark mode: tap rooms to rule them out</button>
   <div class="btns">
     <button class="act" id="hintBtn">💡 Hint</button>
     <button class="act" id="submitBtn">Accuse / Submit</button>
   </div>
+</div>
+<div class="card"><h2>Agent log</h2><div id="log">…</div></div></div>
+<div class="card">
+  <h2>Floor plan — tap a visitor, then a room</h2>
+  <div class="board" id="board"></div>
   <div id="result"></div>
 </div></div>
 </div>
