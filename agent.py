@@ -731,7 +731,7 @@ function render(){
     const firstOfRoom=C.rooms&&C.rooms.indexOf(room)===r*5+c;
     const furn=(C.furniture||[]).find(f=>f.row===r&&f.col===c);
     h+='<button class="cell'+(blocked.has(k)?' blocked':'')+(hinted[name]?' hinted':'')+(justPlaced===k?' pop':'')+
-       '" data-r="'+r+'" data-c="'+c+'" style="background:'+rd.color+';border-width:'+bw+';border-color:#4a3520"><span class="coord">'+'ABCDE'[c]+(r+1)+'</span>'+
+       '" data-r="'+r+'" data-c="'+c+'" style="background:'+rd.color+';border-width:'+bw+';border-color:#4a3520">'+
        (blocked.has(k)?'<span class="furn">'+(furn?furn.icon:'🗄️')+'</span><span class="furnlabel">'+(furn?furn.label:'case')+'</span>':marks.has(k)&&!v?'<span class="xmark">✕</span>':v?'<span class="who" style="color:'+v.color+'">'+v.name+
        '</span><span class="role">'+v.role+'</span>':'')+
        (firstOfRoom&&!v?'<span class="roomtag">'+rd.icon+' '+rd.name+'</span>':'')+'</button>';
@@ -770,7 +770,7 @@ $('hintBtn').onclick=async()=>{
   btn.disabled=false;btn.textContent='💡 Hint';
   if(h.error){toast('⚠ '+h.error);return;}
   placement[h.visitor]=[h.row,h.col]; hinted[h.visitor]=true; C.hints_used=h.hints_used;
-  $('result').textContent='💡 The agent whispers: '+h.visitor+' stood at '+'ABCDE'[h.col]+(h.row+1)+'.';
+  $('result').textContent='💡 The agent whispers: '+h.visitor+' stood in the '+(C.room_defs?C.room_defs[C.rooms[h.row*5+h.col]].name:'museum')+'.';
   render(); refreshStatus();
 };
 function showWin(r){
@@ -792,8 +792,8 @@ $('submitBtn').onclick=async()=>{
   if(names.length<5){sfx.error();toast('⚠ Place all 5 visitors first — '+names.length+'/5 placed. Tap a visitor chip, then a room.');return;}
   const seenR={},seenC={};let clash=null;
   for(const n of names){const[r,c]=placement[n];
-    if(seenR[r])clash=n+' and '+seenR[r]+' share row '+(r+1);
-    if(seenC[c])clash=n+' and '+seenC[c]+' share column '+'ABCDE'[c];
+    if(seenR[r])clash=n+' and '+seenR[r]+' share a row';
+    if(seenC[c])clash=n+' and '+seenC[c]+' share a column';
     seenR[r]=n;seenC[c]=n;}
   if(clash){sfx.error();toast('⚠ '+clash+' — one visitor per row and column. Move one of them to an empty row/column.');return;}
   $('result').textContent='🔦 Checking your placement…';
